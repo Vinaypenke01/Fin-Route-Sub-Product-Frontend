@@ -15,10 +15,91 @@ import {
   Eye,
   XCircle,
   Languages,
+  MessageCircle,
+  Phone,
 } from 'lucide-react';
 import { LANDING_TEXT } from './landingContent';
 
-const WHATSAPP = 'https://wa.me/918978388567?text=Hello!%20I%20am%20interested%20in%20FinRoute%20Collect%20for%20our%20collection%20routes.';
+const WHATSAPP_NUMBER = '918978388567';
+const WHATSAPP = `https://wa.me/${WHATSAPP_NUMBER}?text=Hello!%20I%20am%20interested%20in%20FinRoute%20Collect%20for%20our%20collection%20routes.`;
+
+/** Builds the WhatsApp link with the contact form's details as the message. */
+export function buildContactMessage(c, form) {
+  const lines = [c.msgIntro, ''];
+  const add = (label, value) => {
+    const v = String(value || '').trim();
+    if (v) lines.push(`${label}: ${v}`);
+  };
+  add(c.name, form.name);
+  add(c.phone, form.phone);
+  add(c.business, form.business);
+  add(c.town, form.town);
+  add(c.customers, form.customers);
+  const note = String(form.message || '').trim();
+  if (note) lines.push('', note);
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+const EMPTY_CONTACT = { name: '', phone: '', business: '', town: '', customers: '', message: '' };
+
+function ContactForm({ c }) {
+  const [form, setForm] = React.useState(EMPTY_CONTACT);
+  const [error, setError] = React.useState('');
+  const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }));
+
+  const submit = e => {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      setError(c.nameRequired);
+      return;
+    }
+    setError('');
+    window.open(buildContactMessage(c, form), '_blank', 'noopener,noreferrer');
+  };
+
+  const input = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500';
+  const label = 'block text-xs font-bold text-slate-700 mb-1.5';
+
+  return (
+    <form onSubmit={submit} noValidate aria-label={c.title} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label htmlFor="contact-name" className={label}>{c.name} *</label>
+        <input id="contact-name" type="text" autoComplete="name" maxLength={80} value={form.name} onChange={set('name')} className={input} aria-invalid={Boolean(error)} aria-describedby={error ? 'contact-error' : undefined} />
+      </div>
+      <div>
+        <label htmlFor="contact-phone" className={label}>{c.phone}</label>
+        <input id="contact-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={set('phone')} className={input} />
+      </div>
+      <div>
+        <label htmlFor="contact-business" className={label}>{c.business}</label>
+        <input id="contact-business" type="text" autoComplete="organization" maxLength={80} value={form.business} onChange={set('business')} className={input} />
+      </div>
+      <div>
+        <label htmlFor="contact-town" className={label}>{c.town}</label>
+        <input id="contact-town" type="text" maxLength={60} value={form.town} onChange={set('town')} className={input} />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="contact-customers" className={label}>{c.customers}</label>
+        <select id="contact-customers" value={form.customers} onChange={set('customers')} className={input}>
+          <option value="">{c.choose}</option>
+          {c.customerOptions.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="contact-message" className={label}>{c.message}</label>
+        <textarea id="contact-message" rows={3} maxLength={500} value={form.message} onChange={set('message')} placeholder={c.messageHint} className={input} />
+      </div>
+      <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-3">
+        <button type="submit" className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all inline-flex items-center justify-center gap-2 cursor-pointer">
+          <MessageCircle className="w-4 h-4" /> {c.submit}
+        </button>
+        {error
+          ? <p id="contact-error" role="alert" className="text-xs font-bold text-rose-600">{error}</p>
+          : <p className="text-xs text-slate-500">{c.note}</p>}
+      </div>
+    </form>
+  );
+}
 
 /* ---------- small drawn illustrations (no images) ---------- */
 
@@ -200,7 +281,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
           </div>
 
           <nav className="hidden lg:flex items-center gap-1 text-[13px] font-semibold text-slate-600" aria-label="Page sections">
-            {[['features', t.nav.features], ['your-data', t.nav.data], ['how-it-works', t.nav.how], ['faq', t.nav.faq]].map(([id, label]) => (
+            {[['features', t.nav.features], ['your-data', t.nav.data], ['how-it-works', t.nav.how], ['faq', t.nav.faq], ['contact', t.nav.contact]].map(([id, label]) => (
               <button key={id} type="button" onClick={() => scrollTo(id)} className="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 cursor-pointer">{label}</button>
             ))}
           </nav>
@@ -416,6 +497,28 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                 <p className="pb-4 pr-10 text-sm text-slate-600 leading-relaxed">{a}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact form: opens WhatsApp with the details filled in */}
+      <section id="contact" className="scroll-mt-16 bg-gradient-to-b from-emerald-50/70 to-white border-t border-emerald-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
+          <div className="lg:col-span-2 text-center lg:text-left">
+            <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-700">{t.contact.eyebrow}</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.contact.title}</h2>
+            <p className="mt-3 text-slate-600">{t.contact.sub}</p>
+            <ul className="mt-6 space-y-2 text-sm text-slate-700 inline-block text-left">
+              {t.contact.points.map(p => (
+                <li key={p} className="flex items-start gap-2"><Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />{p}</li>
+              ))}
+            </ul>
+            <a href="tel:+918978388567" className="mt-6 flex items-center justify-center lg:justify-start gap-2 text-sm font-bold text-slate-800 hover:text-emerald-700">
+              <Phone className="w-4 h-4 text-emerald-600" /> +91 89783 88567
+            </a>
+          </div>
+          <div className="lg:col-span-3 rounded-3xl bg-white border border-slate-200 shadow-xl shadow-emerald-900/5 p-5 sm:p-8">
+            <ContactForm key={lang} c={t.contact} />
           </div>
         </div>
       </section>
