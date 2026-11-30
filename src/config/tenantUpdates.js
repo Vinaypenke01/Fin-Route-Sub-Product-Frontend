@@ -11,6 +11,7 @@ import update002 from '../../supabase/tenant_updates/002_session_control.sql?raw
 import update003 from '../../supabase/tenant_updates/003_change_log.sql?raw';
 import update004 from '../../supabase/tenant_updates/004_database_size.sql?raw';
 import update005 from '../../supabase/tenant_updates/005_row_order.sql?raw';
+import update006 from '../../supabase/tenant_updates/006_periods.sql?raw';
 
 export const TENANT_UPDATES = [
   {
@@ -47,6 +48,13 @@ export const TENANT_UPDATES = [
     title: 'Faster route reordering',
     summary: 'Saves the route order in one request instead of one per customer (much faster on mobile data).',
     sql: update005,
+  },
+  {
+    version: 6,
+    file: 'supabase/tenant_updates/006_periods.sql',
+    title: 'Ledger periods (close, lock, archive)',
+    summary: 'Lets the operator close a 4-month period: its report is stored privately, its weeks are locked, and older payment detail is folded into each customer so the database stays small. Weekly cash settlement is never deleted. Nothing changes until the first period is closed.',
+    sql: update006,
   },
 ];
 
