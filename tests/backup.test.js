@@ -108,3 +108,13 @@ describe('restore plan', () => {
     expect(() => validateBackup({ format: 'finroute-tenant-backup', formatVersion: 2, tables: {} })).toThrow('Unsupported');
   });
 });
+
+import { periodCopyName } from '../supabase/functions/_shared/backup.ts';
+
+describe('period report copies', () => {
+  it('flattens a period file path into the backup folder', () => {
+    expect(periodCopyName('periods/P3_2026-03-01_2026-06-21_123/report.pdf')).toBe('periods/P3_2026-03-01_2026-06-21_123__report.pdf');
+    expect(periodCopyName('elsewhere/x/report.pdf')).toBe('');
+    expect(periodCopyName('')).toBe('');
+  });
+});

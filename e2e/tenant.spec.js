@@ -115,3 +115,20 @@ test('a second device is refused while the first is signed in', async ({ browser
     await second.close();
   }
 });
+
+test('periods window opens (read-only check; never closes a period)', async ({ page }) => {
+  try {
+    await login(page);
+    const periodsButton = page.getByRole('button', { name: /^Periods$/ });
+    test.skip(!(await periodsButton.isVisible().catch(() => false)), 'Tenant update 006 is not applied on the test tenant');
+    await periodsButton.click();
+    const dialog = page.getByRole('dialog', { name: 'Periods' });
+    await expect(dialog.getByRole('button', { name: /Previous periods/ })).toBeVisible({ timeout: 15_000 });
+    await dialog.getByRole('button', { name: 'Cash book' }).click();
+    await expect(dialog.getByText(/^Total \d{4}$/).first()).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await logout(page);
+  }
+});

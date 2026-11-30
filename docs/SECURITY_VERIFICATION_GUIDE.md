@@ -242,6 +242,20 @@ Do **not** tick *Require tenant sign-in* or run `tenant_lockdown.sql` until F1�
 
 ---
 
+## H. Ledger periods (tenant update 006)
+
+Run on the **test tenant** first.
+
+1. Tenant SQL Editor: run `supabase/tenant_updates/006_periods.sql`. The admin badge shows **v6**.
+2. App: the header shows **Periods**. With no closed period the ledger looks exactly as before.
+3. Periods → **Close current period**: pick the last week, check the figures, tick the box, close.
+   - Storage → `period-reports` has the PDF, CSV and JSON.
+   - The ledger starts at the next week; Paid shows "earlier ₹…" for older payments; balances are unchanged.
+4. Lock: in the tenant SQL Editor, `update payments set amount = amount + 1 where week_id = '<a closed week id>';` → refused ("closed period").
+5. Periods → **Corrections**: add ₹100 for a customer → their balance drops by ₹100 and the latest week's collections rise by ₹100.
+6. Admin → Tenants Directory → View → **Ledger periods**: the period is listed, its PDF opens; **Reopen** works for the latest period.
+7. Admin → **Back up now** → the backup row counts include `period_files_copied`; `tenant-backups/<tenant id>/periods/` holds the copies.
+
 ## G. Troubleshooting
 
 | Symptom | Likely cause | Fix |

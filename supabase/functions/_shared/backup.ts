@@ -12,6 +12,8 @@ export const BACKUP_TABLES = [
   'weekly_reconciliation',
   'loan_archive',
   'audit_logs',
+  'adjustments',
+  'periods',
   'change_log',
   'finroute_schema_version',
 ] as const;
@@ -86,4 +88,17 @@ export function selectBackupsToDelete(names: string[], now: Date = new Date(), d
   firstOfMonth.forEach(name => keep.add(name));
 
   return parsed.filter(x => !keep.has(x.name)).map(x => x.name);
+}
+
+/**
+ * Where the nightly backup keeps its copy of a closed period's report file
+ * (tenant update 006), inside the tenant's backup folder:
+ *   periods/P3_2026-03-01_2026-06-21_123/report.pdf -> periods/P3_2026-03-01_2026-06-21_123__report.pdf
+ * Flat names (one folder level) so the copies can be listed in one call.
+ * These copies are never removed by backup retention.
+ */
+export function periodCopyName(path: string): string {
+  const parts = String(path || '').split('/').filter(Boolean);
+  if (parts.length < 3 || parts[0] !== 'periods') return '';
+  return `periods/${parts.slice(1, -1).join('_')}__${parts[parts.length - 1]}`;
 }

@@ -12,6 +12,7 @@ import { withCors, handleCors, jsonResponse, errorResponse } from '../_shared/co
 import { verifySuperAdmin } from '../_shared/auth.ts';
 // @ts-ignore: TS extension import in Deno
 import { getTenantDbAccess, getTenantDataClient, syncTenantAuthUser, pingTenantDatabase } from '../_shared/tenant.ts';
+import { periodCopyName } from '../_shared/backup.ts';
 // @ts-ignore: TS extension import in Deno
 import { passwordProblem } from '../_shared/password.ts';
 
@@ -452,6 +453,61 @@ serve(withCors(async (req: Request) => {
         if (error) throw error;
         console.log(`Backup download link created by ${callerUser.email}: ${path}`);
         return jsonResponse({ success: true, url: data?.signedUrl });
+      }
+
+      // ------------------------------------------------------------------------
+      // 4a3b. LEDGER PERIODS (tenant update 006): list, open a report, reopen
+      // ------------------------------------------------------------------------
+      case 'list_periods': {
+        const tenantId = String(payload.tenantId || '').trim();
+        if (!tenantId) return errorResponse('tenantId is required.', 400);
+        const access = await getTenantDbAccess(serviceClient, tenantId);
+        if (!access?.secretKey) return errorResponse('This tenant has no database secret key saved.', 400);
+        const { data, error } = await getTenantDataClient(access)
+          .from('periods')
+          .select('id, period_no, start_date, end_date, start_col, end_col, status, totals, pdf_path, sheet_path, json_path, pdf_bytes, closed_at, closed_by, purged_at')
+          .order('period_no', { ascending: false });
+        if (error) {
+          const missing = error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find/i.test(error.message || '');
+          if (missing) return jsonResponse({ success: true, supported: false, periods: [] });
+          throw error;
+        }
+        return jsonResponse({ success: true, supported: true, periods: data || [] });
+      }
+
+      case 'period_file_url': {
+        const tenantId = String(payload.tenantId || '').trim();
+        const path = String(payload.path || '').trim();
+        if (!tenantId || !path.startsWith('periods/') || path.includes('..')) {
+          return errorResponse('Invalid period file.', 400);
+        }
+        const access = await getTenantDbAccess(serviceClient, tenantId);
+        if (!access?.secretKey) return errorResponse('This tenant has no database secret key saved.', 400);
+        const download = Boolean(payload.download);
+        const { data, error } = await getTenantDataClient(access).storage
+          .from('period-reports')
+          .createSignedUrl(path, 300, download ? { download: true } : undefined);
+        if (!error && data?.signedUrl) return jsonResponse({ success: true, url: data.signedUrl });
+        // Fallback: the copy kept with the nightly backups
+        const copy = `${tenantId}/${periodCopyName(path)}`;
+        const { data: c, error: cErr } = await serviceClient.storage.from('tenant-backups').createSignedUrl(copy, 300, download ? { download: true } : undefined);
+        if (cErr) throw error || cErr;
+        return jsonResponse({ success: true, url: c?.signedUrl, fromBackup: true });
+      }
+
+      case 'reopen_period': {
+        const tenantId = String(payload.tenantId || '').trim();
+        const reason = String(payload.reason || '').trim();
+        if (!tenantId) return errorResponse('tenantId is required.', 400);
+        if (reason.length < 5) return errorResponse('Please give a reason (at least 5 characters).', 400);
+        const access = await getTenantDbAccess(serviceClient, tenantId);
+        if (!access?.secretKey) return errorResponse('This tenant has no database secret key saved.', 400);
+        const { data, error } = await getTenantDataClient(access).rpc('finroute_reopen_period', {
+          p_reason: `${reason} (by ${callerUser.email})`,
+        });
+        if (error) return errorResponse(error.message || 'Could not reopen the period.', 400);
+        console.log(`Period ${data} reopened by ${callerUser.email} for tenant ${tenantId}: ${reason}`);
+        return jsonResponse({ success: true, periodNo: data, message: `Period ${data} reopened. The operator should reload the app.` });
       }
 
       // ------------------------------------------------------------------------

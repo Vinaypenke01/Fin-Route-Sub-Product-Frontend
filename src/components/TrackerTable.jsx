@@ -272,7 +272,7 @@ function EditableDateCell({ initialValue, onSave, placeholder = 'DD-MM-YYYY' }) 
 }
 
 // Reusable Table Header Rows with frozen columns and week subheadings
-function TableHeaderRows({ weeks, onUpdateWeekOneDate, isFloating = false, language = 'en' }) {
+function TableHeaderRows({ weeks, onUpdateWeekOneDate, hasClosedPeriods = false, isFloating = false, language = 'en' }) {
   return (
     <thead className="bg-[#F1F5F9] font-bold select-none text-[#0F172A]">
       {/* Header Row 1 */}
@@ -339,7 +339,7 @@ function TableHeaderRows({ weeks, onUpdateWeekOneDate, isFloating = false, langu
       {/* Sub Header Row 2 */}
       <tr className="bg-[#F8FAFC] text-xs text-[#475569]">
         {weeks.map((w, idx) => {
-          if (idx === 0) {
+          if (idx === 0 && !hasClosedPeriods) {
             return (
               <th
                 key={`sub-${w.id}`}
@@ -356,7 +356,7 @@ function TableHeaderRows({ weeks, onUpdateWeekOneDate, isFloating = false, langu
             <th
               key={`sub-${w.id}`}
               className="sticky top-[38px] z-20 bg-[#F8FAFC] border-b-2 border-r border-[#CBD5E1] px-3 py-1.5 text-right w-[115px] min-w-[115px] font-medium text-[#475569] select-none"
-              title="Auto-calculated (+7 days from previous week)"
+              title={hasClosedPeriods ? 'Fixed: follows the weeks of the closed periods (+7 days each)' : 'Auto-calculated (+7 days from previous week)'}
             >
               <div className="flex items-center justify-end gap-1">
                 <span className="text-slate-600 font-medium">{w.date}</span>
@@ -393,6 +393,9 @@ export default function TrackerTable({
   onOpenAddCustomerUnderVillage,
   onMoveRow,
   onUpdateWeekOneDate,
+  // Ledger periods: when earlier periods are closed, the table shows only the
+  // open period; week dates are then fixed (they follow the closed weeks).
+  hasClosedPeriods = false,
   language = 'en'
 }) {
   const mainScrollRef = useRef(null);
@@ -485,6 +488,7 @@ export default function TrackerTable({
             <TableHeaderRows
               weeks={weeks}
               onUpdateWeekOneDate={onUpdateWeekOneDate}
+              hasClosedPeriods={hasClosedPeriods}
               isFloating={true}
               language={language}
             />
@@ -505,6 +509,7 @@ export default function TrackerTable({
           <TableHeaderRows
             weeks={weeks}
             onUpdateWeekOneDate={onUpdateWeekOneDate}
+            hasClosedPeriods={hasClosedPeriods}
             isFloating={false}
             language={language}
           />
@@ -769,9 +774,18 @@ export default function TrackerTable({
                     );
                   })}
 
-                  {/* 6. Summary: Total Paid */}
+                  {/* 6. Summary: Total Paid (incl. closed periods when they are hidden) */}
                   <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-right font-bold text-[#16A34A] bg-[rgba(240,253,244,0.4)]">
                     {formatDecimalINR(totalPaid)}
+                    {hasClosedPeriods && (() => {
+                      const shown = weeks.reduce((sum, w) => sum + (Number(cust.payments?.[w.id]) || 0), 0);
+                      const earlier = totalPaid - shown;
+                      return Math.abs(earlier) >= 0.005 ? (
+                        <div className="text-[10px] font-semibold text-slate-500 whitespace-nowrap" title="Paid in closed periods and corrections, already included in Paid">
+                          {language === 'te' ? 'ముందు' : 'earlier'} {formatDecimalINR(earlier)}
+                        </div>
+                      ) : null;
+                    })()}
                   </td>
 
                   {/* 7. Summary: Balance Due */}
@@ -977,7 +991,7 @@ export default function TrackerTable({
                     <input
                       type="number"
                       defaultValue={hasCustom ? recon.prevCash : ''}
-                      placeholder={String(weekData?.prevCash || 0)}
+                      placeholder={formatDecimalINR(weekData?.prevCash || 0)}
                       onBlur={(e) => {
                         const val = e.target.value.trim() === '' ? null : Number(e.target.value);
                         onUpdateRecon(w.id, val, recon.expenses, recon.amountGiven, recon.salaries);
@@ -1117,7 +1131,7 @@ export default function TrackerTable({
                 return (
                   <td
                     key={`net-${w.id}`}
-                    className={`border-r border-sky-300 px-3 py-2 text-right ${isNeg ? 'bg-red-100 text-red-700 font-black' : 'text-sky-900 font-extrabold'
+                    className={`border-r border-sky-300 px-3 py-2 text-right whitespace-nowrap ${isNeg ? 'bg-red-100 text-red-700 font-black' : 'text-sky-900 font-extrabold'
                       }`}
                   >
                     {formatDecimalINR(weekData?.netCash || 0)}

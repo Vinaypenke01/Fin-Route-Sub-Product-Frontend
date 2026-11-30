@@ -25,6 +25,7 @@ Live: https://sub-project.fin-route.site (operators) · `/#admin` (FinRoute admi
 | **Reliable saving** | Every change is stored on the device first and sent to the database in order, retried automatically when the connection returns; nothing is lost if the tab closes or the signal drops |
 | **One device at a time** | While an account is signed in on one device, another device is refused; admins can end a session for a lost phone |
 | **Change history** | The database records every change (old value, new value, who, when); operators see it under **History** |
+| **Ledger periods** | Every 4 months the operator reviews and **closes a period**: its report (PDF in the same design, CSV, JSON) is saved privately, its weeks are locked, and the screen starts fresh. Old payment detail is folded into each customer so the database stays small; weekly cash is never deleted. **Periods** window: previous reports, cash book, corrections |
 | **Backups** | Nightly server backups of every tenant (30 daily + 12 monthly), admin downloads, operator **My data** download, tested restore script |
 | **Exports** | PDF ledger report (landscape) and CSV (Excel-safe, Telugu-friendly, protected against formula injection) |
 | **Admin panel** | Tenants, admins, keep-alive and health, database version and size per tenant, active sessions, backups, app error reports, and a step-by-step **Tenant Setup Guide** |
@@ -121,4 +122,5 @@ GitHub repository secrets used by workflows: `SUPABASE_MASTER_PUBLISHABLE_KEY`,
 - **Backups and restore**: `docs/RESTORE_BACKUP.md`.
 - **Health**: Admin panel → Keep-Alive & Health Logs (database status, app errors).
 - **Checks after a release**: `docs/SECURITY_VERIFICATION_GUIDE.md`.
+- **Ledger periods** (close, lock, archive, corrections): `docs/PERIOD_CLOSING_PLAN.md`.
 - **Roadmap / decisions**: `docs/IMPROVEMENT_PLAN.md`.

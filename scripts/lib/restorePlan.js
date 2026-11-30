@@ -10,6 +10,10 @@ export const RESTORE_ORDER = [
   { table: 'weekly_reconciliation', onConflict: 'week_id' },
   { table: 'loan_archive', onConflict: 'id' },
   { table: 'audit_logs', onConflict: 'id' },
+  // Ledger periods (tenant update 006). Periods go last: once a period row
+  // exists its weeks are locked, so everything else must be written first.
+  { table: 'adjustments', onConflict: 'id' },
+  { table: 'periods', onConflict: 'id' },
   // History keeps its content but gets new ids from the target's sequence
   { table: 'change_log', onConflict: null, stripColumns: ['id'] },
 ];
