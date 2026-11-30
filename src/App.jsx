@@ -7,7 +7,7 @@ import ToastContainer from './components/Toast';
 import LoadingScreen, { TableSkeleton } from './components/LoadingScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, recalculateWeeksFromWeekOne } from './utils/formatters';
-import { customerAdjustmentTotal } from './utils/periods';
+import { customerAdjustmentTotal, getOpenWeeks, isWeekClosed } from './utils/periods';
 import { normalizeCustomers, getCustomerVillageName } from './utils/customerNormalization';
 import { useTrackerSync } from './hooks/useTrackerSync';
 import { exportTrackerToCSV } from './utils/exportCSV';
@@ -506,6 +506,37 @@ export default function App() {
     statusFilter
   });
 
+  // Ledger periods: the screen shows only the open period. Cash rolls over
+  // ALL weeks (computed above); the totals shown are for the open period.
+  const hasClosedPeriods = periodState.periods.length > 0;
+  const visibleWeeks = useMemo(
+    () => (hasClosedPeriods ? getOpenWeeks(weeks, periodState.periods) : weeks),
+    [hasClosedPeriods, weeks, periodState.periods]
+  );
+  const visibleReconciliation = useMemo(() => {
+    if (!hasClosedPeriods) return reconciliationComputed;
+    const ids = new Set(visibleWeeks.map(w => w.id));
+    const shown = reconciliationComputed.computedWeeks.filter(w => ids.has(w.weekId));
+    const sum = key => shown.reduce((t, w) => t + (Number(w[key]) || 0), 0);
+    return {
+      ...reconciliationComputed,
+      computedWeeks: shown,
+      grandTotalCollections: sum('collections'),
+      grandTotalExpenses: sum('expenses'),
+      grandTotalGiven: sum('amountGiven'),
+      grandTotalSalaries: sum('salaries'),
+    };
+  }, [hasClosedPeriods, reconciliationComputed, visibleWeeks]);
+  // Loans fully paid before the open period are hidden (still in reports/archive)
+  const visibleCustomers = useMemo(() => {
+    if (!hasClosedPeriods) return filteredCustomers;
+    return filteredCustomers.filter(c => {
+      if (c.isVillageDivider) return true;
+      if (getCustomerBalance(c) > 0) return true;
+      return visibleWeeks.some(w => (Number(c.payments?.[w.id]) || 0) !== 0 || c.renewedAtWeek === w.id);
+    });
+  }, [hasClosedPeriods, filteredCustomers, visibleWeeks]);
+
   // Customer Field Update & Autosave by _rowId (Prevents any customer overwriting)
   const handleUpdateCustomerField = (rowId, field, value) => {
     const prevCust = customers.find(c => c._rowId === rowId || c.id === rowId);
@@ -874,6 +905,10 @@ export default function App() {
 
   // Update Week 1 Date and cascade +7 days to all subsequent weeks
   const handleUpdateWeekOneDate = (newDateStr) => {
+    if (periodState.periods.length > 0) {
+      addToast('Week dates are fixed once a period has been closed.', 'warning');
+      return;
+    }
     const parsed = parseDate(newDateStr);
     if (!parsed) {
       addToast('Invalid date format. Use DD/MM/YYYY or DD-MM-YYYY.', 'warning');
@@ -908,6 +943,10 @@ export default function App() {
       return;
     }
     const latestWeek = weeks[weeks.length - 1];
+    if (isWeekClosed(latestWeek, weeks.length - 1, periodState.periods)) {
+      addToast(`"${latestWeek.label}" belongs to a closed period and cannot be deleted.`, 'warning');
+      return;
+    }
     setConfirmDialog({
       isOpen: true,
       title: `Delete Column: ${latestWeek.label}`,
@@ -1175,10 +1214,11 @@ export default function App() {
         {activeTab === 'tracker' ? (
           <Suspense fallback={<TableSkeleton />}>
           <TrackerTable
-            weeks={weeks}
-            customers={filteredCustomers}
+            weeks={visibleWeeks}
+            customers={visibleCustomers}
             weeklyReconciliation={weeklyReconciliation}
-            reconciliationComputed={reconciliationComputed}
+            reconciliationComputed={visibleReconciliation}
+            hasClosedPeriods={hasClosedPeriods}
             archive={archive}
             onUpdateCustomerField={handleUpdateCustomerField}
             onUpdatePayment={handleUpdatePayment}
