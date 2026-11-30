@@ -484,7 +484,11 @@ BEGIN
             RAISE EXCEPTION 'Collections for % are missing. Reload and try again.', w.label;
         END IF;
         v_value := (p_collections ->> w.id)::NUMERIC;
-        v_db_sum := COALESCE((SELECT sum(amount) FROM public.payments WHERE week_id = w.id), 0);
+        -- Lowest the report may show: the payments stored for the week, less
+        -- any negative payment corrections booked in it
+        v_db_sum := COALESCE((SELECT sum(amount) FROM public.payments WHERE week_id = w.id), 0)
+                  + COALESCE((SELECT sum(amount) FROM public.adjustments
+                              WHERE week_id = w.id AND kind = 'payment' AND amount < 0), 0);
         IF v_value + 0.01 < v_db_sum THEN
             RAISE EXCEPTION 'Collections for % do not match the database. Reload and try again.', w.label;
         END IF;

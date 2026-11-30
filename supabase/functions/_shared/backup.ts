@@ -12,6 +12,8 @@ export const BACKUP_TABLES = [
   'weekly_reconciliation',
   'loan_archive',
   'audit_logs',
+  'adjustments',
+  'periods',
   'change_log',
   'finroute_schema_version',
 ] as const;

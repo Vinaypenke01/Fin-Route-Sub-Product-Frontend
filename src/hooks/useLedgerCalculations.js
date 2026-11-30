@@ -15,6 +15,7 @@ export function useLedgerCalculations({
   weeks,
   weeklyReconciliation,
   archive,
+  adjustments = [],
   searchQuery = '',
   statusFilter = 'all'
 }) {
@@ -62,8 +63,8 @@ export function useLedgerCalculations({
 
   // Dynamic Weekly Reconciliation Table Calculations
   const reconciliationComputed = useMemo(() => {
-    return calculateReconciliation(weeks, customers, weeklyReconciliation, archive);
-  }, [weeks, customers, weeklyReconciliation, archive]);
+    return calculateReconciliation(weeks, customers, weeklyReconciliation, archive, adjustments);
+  }, [weeks, customers, weeklyReconciliation, archive, adjustments]);
 
   // Filtered customer list (handles village dividers and text search)
   const filteredCustomers = useMemo(() => {

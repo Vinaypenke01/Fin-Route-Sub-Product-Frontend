@@ -1,4 +1,56 @@
 import { createClient } from '@supabase/supabase-js';
+import { attachAdjustmentTotals } from '../utils/periods';
+
+function isMissingTableError(err) {
+  const code = String(err?.code || '');
+  return code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || /does not exist|could not find/i.test(err?.message || '');
+}
+
+const isoToDmy = d => (d ? String(d).split('-').reverse().join('/') : '');
+
+function toIsoDateOrNull(value) {
+  if (!value) return null;
+  const parts = String(value).split(/[-/]/);
+  if (parts.length !== 3) return null;
+  return parts[0].length === 4 ? `${parts[0]}-${parts[1]}-${parts[2]}` : `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+export function mapPeriodRow(p) {
+  return {
+    id: p.id,
+    periodNo: Number(p.period_no),
+    startWeekId: p.start_week_id,
+    endWeekId: p.end_week_id,
+    startCol: Number(p.start_col),
+    endCol: Number(p.end_col),
+    startDate: isoToDmy(p.start_date),
+    endDate: isoToDmy(p.end_date),
+    status: p.status,
+    totals: p.totals || {},
+    pdfPath: p.pdf_path || null,
+    sheetPath: p.sheet_path || null,
+    jsonPath: p.json_path || null,
+    pdfBytes: p.pdf_bytes !== null && p.pdf_bytes !== undefined ? Number(p.pdf_bytes) : null,
+    closedAt: p.closed_at || null,
+    closedBy: p.closed_by || '',
+    purgedAt: p.purged_at || null,
+  };
+}
+
+export function mapAdjustmentRow(a) {
+  return {
+    id: a.id,
+    weekId: a.week_id,
+    customerId: a.customer_id || null,
+    kind: a.kind,
+    amount: Number(a.amount) || 0,
+    reason: a.reason || '',
+    refPeriodNo: a.ref_period_no ?? null,
+    refWeekId: a.ref_week_id || null,
+    createdBy: a.created_by || '',
+    createdAt: a.created_at || null,
+  };
+}
 
 // Cache client instances per URL to avoid re-instantiation overhead
 const clientCache = new Map();
@@ -57,7 +109,9 @@ export async function fetchTenantLedgerData(client) {
     { data: payments, error: pErr },
     { data: recon, error: rErr },
     { data: archive, error: aErr },
-    { data: settings }
+    { data: settings },
+    periodsRes,
+    adjustmentsRes
   ] = await Promise.all([
     client.from('villages').select('*').order('display_order', { ascending: true }),
     client.from('customers').select('*').order('row_order', { ascending: true }),
@@ -65,8 +119,16 @@ export async function fetchTenantLedgerData(client) {
     client.from('payments').select('*'),
     client.from('weekly_reconciliation').select('*'),
     client.from('loan_archive').select('*').order('date_archived', { ascending: false }),
-    client.from('tenant_settings').select('*').limit(1).maybeSingle()
+    client.from('tenant_settings').select('*').limit(1).maybeSingle(),
+    // Tenant update 006 (ledger periods); missing on older tenant databases
+    client.from('periods').select('*').order('period_no', { ascending: true }),
+    client.from('adjustments').select('*').order('created_at', { ascending: true })
   ]);
+  // Never block the ledger on these: without them the app simply shows every
+  // week (the database lock still protects closed weeks).
+  const periodsSupported = !periodsRes.error && !adjustmentsRes.error;
+  if (periodsRes.error && !isMissingTableError(periodsRes.error)) console.warn('Periods not loaded:', periodsRes.error.message);
+  if (adjustmentsRes.error && !isMissingTableError(adjustmentsRes.error)) console.warn('Adjustments not loaded:', adjustmentsRes.error.message);
 
   if (cErr) throw cErr;
   if (wErr) throw wErr;
@@ -115,6 +177,7 @@ export async function fetchTenantLedgerData(client) {
       renewedAtWeek: c.renewed_at_week || null,
       pastCyclePayments: c.past_cycle_payments || null,
       isArchived: Boolean(c.is_archived),
+      carriedPaid: Number(c.carried_paid) || 0,
       payments: paymentMap.get(c.id) || {}
     };
   });
@@ -135,7 +198,8 @@ export async function fetchTenantLedgerData(client) {
       expenses: Number(r.expenses) || 0,
       amountGiven: Number(r.amount_given) || 0,
       salaries: Number(r.salaries) || 0,
-      notes: r.notes || ''
+      notes: r.notes || '',
+      collectionsSnapshot: r.collections_snapshot !== null && r.collections_snapshot !== undefined ? Number(r.collections_snapshot) : null
     };
   });
 
@@ -156,9 +220,18 @@ export async function fetchTenantLedgerData(client) {
     payments: a.payments_snapshot || {}
   }));
 
+  const formattedAdjustments = (adjustmentsRes.data || []).map(mapAdjustmentRow);
+
   return {
-    customers: formattedCustomers,
+    customers: attachAdjustmentTotals(formattedCustomers, formattedAdjustments, formattedWeeks),
     weeks: formattedWeeks,
+    periods: (periodsRes.data || []).map(mapPeriodRow),
+    adjustments: formattedAdjustments,
+    periodsSupported,
+    periodSettings: {
+      months: Number(settings?.period_months) || 4,
+      kept: Number(settings?.periods_kept) || 3,
+    },
     weeklyReconciliation: formattedRecon,
     archive: formattedArchive,
     villages: villages || [],
@@ -350,6 +423,24 @@ export async function deleteTenantCustomer(client, customerId, archiveRecord) {
  */
 export async function archiveAndRenewTenantCustomer(client, { customerId, newAmount, newDate, renewedAtWeek, pastCyclePayments, archiveRecord }) {
   if (!client) throw new Error('Tenant DB client not ready.');
+
+  // Tenant update 006: one database step (also clears payments in closed
+  // weeks, which the period lock would refuse here, and resets carried_paid)
+  {
+    const { error: rpcError } = await client.rpc('finroute_renew_customer', {
+      p_customer_id: customerId,
+      p_new_amount: Number(newAmount) || 0,
+      p_new_date: toIsoDateOrNull(newDate),
+      p_renewed_at_week: renewedAtWeek || null,
+      p_past_cycle_payments: pastCyclePayments || {},
+      p_archive: archiveRecord || null,
+    });
+    if (!rpcError) return { success: true };
+    const missing = rpcError.code === 'PGRST202' || rpcError.code === '42883' || /could not find the function|does not exist/i.test(rpcError.message || '');
+    if (!missing) throw rpcError;
+  }
+
+  // Older tenant databases: step by step
 
   // 1. Insert into loan_archive
   if (archiveRecord) {

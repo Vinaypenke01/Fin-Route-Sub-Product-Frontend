@@ -22,9 +22,13 @@ export function parseINR(str) {
 }
 
 // Business Calculations for a customer
+// Total paid on the CURRENT loan: payments still in the ledger, plus payments
+// of archived periods (carriedPaid, tenant update 006) and correction
+// adjustments booked after a period was closed (adjustmentPaid).
 export function getCustomerTotalPaid(cust) {
-  if (!cust || cust.isVillageDivider || !cust.payments) return 0;
-  return Object.values(cust.payments).reduce((sum, p) => sum + (Number(p) || 0), 0);
+  if (!cust || cust.isVillageDivider) return 0;
+  const inLedger = Object.values(cust.payments || {}).reduce((sum, p) => sum + (Number(p) || 0), 0);
+  return inLedger + (Number(cust.carriedPaid) || 0) + (Number(cust.adjustmentPaid) || 0);
 }
 
 export function getCustomerBalance(cust) {
@@ -66,8 +70,15 @@ export function getWeekRecon(weeklyReconciliation, weekId) {
 }
 
 // Complete Weekly Cash Settlement Engine
-export function calculateReconciliation(weeks = [], customers = [], weeklyReconciliation = {}, archive = []) {
+// Closed weeks use the collections frozen when their period was closed
+// (collectionsSnapshot); adjustments add to the week they are booked in.
+export function calculateReconciliation(weeks = [], customers = [], weeklyReconciliation = {}, archive = [], adjustments = []) {
   let rollingCash = 0;
+  const adj = {};
+  (adjustments || []).forEach(a => {
+    const w = (adj[a.weekId] ||= { payment: 0, expenses: 0, amount_given: 0, salaries: 0 });
+    if (a.kind in w) w[a.kind] += Number(a.amount) || 0;
+  });
   const computedWeeks = [];
 
   let grandTotalCollections = 0;
@@ -77,14 +88,19 @@ export function calculateReconciliation(weeks = [], customers = [], weeklyReconc
 
   weeks.forEach((w, idx) => {
     const recon = weeklyReconciliation[w.id] || { prevCash: null, expenses: 0, amountGiven: 0, salaries: 0 };
-    const weekCollections = getWeekTotal(customers, w.id, archive);
+    const weekAdj = adj[w.id] || { payment: 0, expenses: 0, amount_given: 0, salaries: 0 };
+    const snapshot = recon.collectionsSnapshot;
+    const isFrozen = snapshot !== null && snapshot !== undefined && snapshot !== '';
+    const weekCollections = isFrozen
+      ? Number(snapshot) || 0
+      : getWeekTotal(customers, w.id, archive) + weekAdj.payment;
 
     const hasCustomPrev = (recon.prevCash !== null && recon.prevCash !== undefined && recon.prevCash !== '');
     const prevCash = hasCustomPrev ? Number(recon.prevCash) : rollingCash;
 
-    const exp = Number(recon.expenses) || 0;
-    const giv = Number(recon.amountGiven) || 0;
-    const sal = Number(recon.salaries) || 0;
+    const exp = (Number(recon.expenses) || 0) + weekAdj.expenses;
+    const giv = (Number(recon.amountGiven) || 0) + weekAdj.amount_given;
+    const sal = (Number(recon.salaries) || 0) + weekAdj.salaries;
 
     const netCash = prevCash + weekCollections - exp - giv - sal;
     rollingCash = netCash;
@@ -102,6 +118,7 @@ export function calculateReconciliation(weeks = [], customers = [], weeklyReconc
       prevCash: hasCustomPrev ? Number(recon.prevCash) : prevCash,
       rawPrevCash: recon.prevCash,
       collections: weekCollections,
+      collectionsFrozen: isFrozen,
       expenses: exp,
       amountGiven: giv,
       salaries: sal,

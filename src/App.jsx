@@ -7,6 +7,7 @@ import ToastContainer from './components/Toast';
 import LoadingScreen, { TableSkeleton } from './components/LoadingScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, recalculateWeeksFromWeekOne } from './utils/formatters';
+import { customerAdjustmentTotal } from './utils/periods';
 import { normalizeCustomers, getCustomerVillageName } from './utils/customerNormalization';
 import { useTrackerSync } from './hooks/useTrackerSync';
 import { exportTrackerToCSV } from './utils/exportCSV';
@@ -35,6 +36,8 @@ import {
   getValidStoredSession
 } from './services/sessionService';
 import { useLedgerCalculations } from './hooks/useLedgerCalculations';
+
+const EMPTY_PERIOD_STATE = { periods: [], adjustments: [], supported: false, settings: { months: 4, kept: 3 } };
 
 export default function App() {
 
@@ -180,6 +183,18 @@ export default function App() {
     return [];
   });
 
+  // Ledger periods (tenant update 006): closed periods, adjustments, settings
+  const [periodState, setPeriodState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(initialTenantKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.periodState?.periods) return parsed.periodState;
+      }
+    } catch { }
+    return EMPTY_PERIOD_STATE;
+  });
+
   // Handle Logout (Multi-tenant clean state purge)
   const isLoggingOutRef = useRef(false);
   const handleLogout = () => {
@@ -203,6 +218,7 @@ export default function App() {
     setCustomers([]);
     setWeeklyReconciliation({});
     setArchive([]);
+    setPeriodState(EMPTY_PERIOD_STATE);
     addToast('Logged out successfully.', 'info');
   };
 
@@ -264,6 +280,8 @@ export default function App() {
     setWeeklyReconciliation,
     archive,
     setArchive,
+    periodState,
+    setPeriodState,
     setCloudStatus,
     addToast,
     handleLogout,
@@ -454,11 +472,13 @@ export default function App() {
         if (Array.isArray(parsed.weeks) && parsed.weeks.length > 0) setWeeks(parsed.weeks);
         if (parsed.weeklyReconciliation) setWeeklyReconciliation(parsed.weeklyReconciliation);
         if (Array.isArray(parsed.archive)) setArchive(parsed.archive);
+        setPeriodState(parsed.periodState?.periods ? parsed.periodState : EMPTY_PERIOD_STATE);
       } else {
         setCustomers([]);
         setWeeks([]);
         setWeeklyReconciliation({});
         setArchive([]);
+        setPeriodState(EMPTY_PERIOD_STATE);
       }
     } catch { /* ignore corrupt cache */ }
 
@@ -481,6 +501,7 @@ export default function App() {
     weeks,
     weeklyReconciliation,
     archive,
+    adjustments: periodState.adjustments,
     searchQuery,
     statusFilter
   });
@@ -788,7 +809,9 @@ export default function App() {
         disbursedDate: newDate || today,
         renewedAtWeek: targetWeekId,
         pastCyclePayments: previousPayments,
-        payments: {}
+        payments: {},
+        carriedPaid: 0,
+        adjustmentPaid: customerAdjustmentTotal(periodState.adjustments, { ...c, renewedAtWeek: targetWeekId }, weeks)
       };
     }));
 
