@@ -7,7 +7,7 @@ import ToastContainer from './components/Toast';
 import LoadingScreen, { TableSkeleton } from './components/LoadingScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, recalculateWeeksFromWeekOne } from './utils/formatters';
-import { customerAdjustmentTotal, getOpenWeeks, isWeekClosed, getPeriodDue } from './utils/periods';
+import { customerAdjustmentTotal, attachAdjustmentTotals, getOpenWeeks, isWeekClosed, getPeriodDue } from './utils/periods';
 import { normalizeCustomers, getCustomerVillageName } from './utils/customerNormalization';
 import { useTrackerSync } from './hooks/useTrackerSync';
 import { exportTrackerToCSV } from './utils/exportCSV';
@@ -28,6 +28,7 @@ const LandingPage = lazy(() => import('./components/LandingPage'));
 const SuperAdminPanel = lazy(() => import('./components/SuperAdminPanel'));
 const ChangeHistoryModal = lazy(() => import('./components/ChangeHistoryModal'));
 const ClosePeriodModal = lazy(() => import('./components/ClosePeriodModal'));
+const PeriodsModal = lazy(() => import('./components/PeriodsModal'));
 const ChangePasswordModal = lazy(() => import('./components/ChangePasswordModal'));
 
 import {
@@ -261,6 +262,7 @@ export default function App() {
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false);
+  const [isPeriodsOpen, setIsPeriodsOpen] = useState(false);
   const [periodSnoozeUntil, setPeriodSnoozeUntil] = useState(0);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
@@ -539,6 +541,24 @@ export default function App() {
       return visibleWeeks.some(w => (Number(c.payments?.[w.id]) || 0) !== 0 || c.renewedAtWeek === w.id);
     });
   }, [hasClosedPeriods, filteredCustomers, visibleWeeks]);
+
+  // Corrections for closed weeks (booked in an open week)
+  const applyAdjustments = (nextAdjustments) => {
+    setPeriodState(prev => ({ ...prev, adjustments: nextAdjustments }));
+    setCustomers(prev => attachAdjustmentTotals(prev, nextAdjustments, weeks));
+  };
+  const handleAddAdjustment = (adj) => {
+    applyAdjustments([...periodState.adjustments, adj]);
+    queueChange('addAdjustment', { adjustment: adj }, { label: `correction of ${adj.amount}` });
+    addToast('Correction added. It counts in the current week.', 'success');
+  };
+  const handleDeleteAdjustment = (id) => {
+    const adj = periodState.adjustments.find(a => a.id === id);
+    if (!adj) return;
+    applyAdjustments(periodState.adjustments.filter(a => a.id !== id));
+    queueChange('deleteAdjustment', { id }, { label: 'remove correction' });
+    addToast('Correction removed.', 'info');
+  };
 
   // Close-period reminder (snoozed until next Sunday, per account on this device)
   const periodDue = useMemo(
@@ -1172,7 +1192,7 @@ export default function App() {
         onOpenDeleteWeek={handleOpenDeleteWeek}
         onOpenArchive={() => setIsArchiveOpen(true)}
         onOpenHistory={tenantClient ? () => setIsHistoryOpen(true) : undefined}
-        onClosePeriod={tenantClient && periodState.supported ? () => setIsClosePeriodOpen(true) : undefined}
+        onOpenPeriods={tenantClient && periodState.supported ? () => setIsPeriodsOpen(true) : undefined}
         onDownloadBackup={tenantClient ? handleDownloadBackup : undefined}
         isDownloadingBackup={isDownloadingBackup}
         onChangePassword={auth?.deviceSessionManaged ? () => setIsPasswordOpen(true) : undefined}
@@ -1310,6 +1330,24 @@ export default function App() {
         handleConfirmDeleteCustomer={handleConfirmDeleteCustomer}
       />
       </Suspense>
+
+      {isPeriodsOpen && (
+        <Suspense fallback={null}>
+          <PeriodsModal
+            isOpen={isPeriodsOpen}
+            onClose={() => setIsPeriodsOpen(false)}
+            weeks={weeks}
+            customers={customers}
+            periodState={periodState}
+            reconciliationComputed={reconciliationComputed}
+            tenantClient={tenantClient}
+            onOpenClosePeriod={() => { setIsPeriodsOpen(false); setIsClosePeriodOpen(true); }}
+            onAddAdjustment={handleAddAdjustment}
+            onDeleteAdjustment={handleDeleteAdjustment}
+            userEmail={auth?.email || ''}
+          />
+        </Suspense>
+      )}
 
       {isClosePeriodOpen && (
         <Suspense fallback={null}>

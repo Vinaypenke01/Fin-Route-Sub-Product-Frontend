@@ -634,3 +634,31 @@ export async function deleteTenantArchiveRecord(client, archiveId) {
   if (error) throw error;
   return { success: true };
 }
+
+/**
+ * ADJUSTMENTS (tenant update 006): corrections for closed weeks, booked in an
+ * open week. Inserted with a client-made id, so a resend is harmless.
+ */
+export async function addTenantAdjustment(client, a) {
+  if (!client) throw new Error('Tenant DB client not ready.');
+  const { error } = await client.from('adjustments').upsert([{
+    id: a.id,
+    week_id: a.weekId,
+    customer_id: a.customerId || null,
+    kind: a.kind,
+    amount: Number(a.amount),
+    reason: a.reason,
+    ref_period_no: a.refPeriodNo ?? null,
+    ref_week_id: a.refWeekId || null,
+    created_by: a.createdBy || null,
+  }], { onConflict: 'id', ignoreDuplicates: true });
+  if (error) throw error;
+  return { success: true };
+}
+
+export async function deleteTenantAdjustment(client, id) {
+  if (!client) throw new Error('Tenant DB client not ready.');
+  const { error } = await client.from('adjustments').delete().eq('id', id);
+  if (error) throw error;
+  return { success: true };
+}

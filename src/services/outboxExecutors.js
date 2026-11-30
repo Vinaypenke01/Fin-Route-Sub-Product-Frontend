@@ -14,6 +14,8 @@ import {
   updateTenantRowOrder,
   updateTenantWeeks,
   deleteTenantArchiveRecord,
+  addTenantAdjustment,
+  deleteTenantAdjustment,
 } from './tenantDatabaseService';
 
 export const OUTBOX_EXECUTORS = {
@@ -29,4 +31,6 @@ export const OUTBOX_EXECUTORS = {
   rowOrder: (c, p) => updateTenantRowOrder(c, p.orderedIds || []),
   weekDates: (c, p) => updateTenantWeeks(c, p.weeks || []),
   deleteArchived: (c, p) => deleteTenantArchiveRecord(c, p.archiveId),
+  addAdjustment: (c, p) => addTenantAdjustment(c, p.adjustment),
+  deleteAdjustment: (c, p) => deleteTenantAdjustment(c, p.id),
 };
