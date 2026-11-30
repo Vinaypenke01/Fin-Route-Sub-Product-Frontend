@@ -246,6 +246,12 @@ Do **not** tick *Require tenant sign-in* or run `tenant_lockdown.sql` until F1â€
 
 Run on the **test tenant** first.
 
+0. Optional, for a realistic test: in the **test tenant's** SQL Editor run
+   `supabase/test_data/seed_5_months.sql` (read its header; it replaces that
+   tenant's ledger with 22 weeks of made-up data and needs a typed
+   confirmation). Reload the app: the close reminder appears and suggests
+   Week 18.
+
 1. Tenant SQL Editor: run `supabase/tenant_updates/006_periods.sql`. The admin badge shows **v6**.
 2. App: the header shows **Periods**. With no closed period the ledger looks exactly as before.
 3. Periods â†’ **Close current period**: pick the last week, check the figures, tick the box, close.
