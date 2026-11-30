@@ -13,6 +13,7 @@ export const LANDING_TEXT = {
       sub: 'Record weekly payments village by village, see every balance instantly, settle the week\'s cash and close each 4-month period with a report you keep. Saved on the phone first, so nothing is lost when the signal drops.',
       cta: 'Open Collection Portal',
       more: 'See all features',
+      chips: ['Saved to your database', '12,450 collected today', 'Works without signal'],
     },
     stats: [
       { value: '1', label: 'private database per business' },
@@ -20,7 +21,7 @@ export const LANDING_TEXT = {
       { value: '30 + 12', label: 'daily + monthly backups' },
       { value: '2', label: 'languages: Telugu & English' },
     ],
-    phone: { week: 'Week 18', paid: 'Paid', balance: 'Balance', saved: 'All changes saved ✓', village: 'Kothapalli' },
+    phone: { week: 'Week 18', paid: 'Paid', balance: 'Balance', saved: 'All changes saved ✓', village: 'Kothapalli', alt: 'The FinRoute customer table on a phone: customers of Kothapalli village with their Week 18 payments' },
     sections: [
       {
         id: 'collect',
@@ -173,6 +174,7 @@ export const LANDING_TEXT = {
       sub: 'గ్రామాల వారీగా వారపు చెల్లింపులు నమోదు చేయండి, ప్రతి బాకీని వెంటనే చూడండి, వారం నగదు లెక్క తేల్చండి, ప్రతి 4 నెలల కాలాన్ని నివేదికతో ముగించండి. ముందుగా ఫోన్‌లోనే సేవ్ అవుతుంది, కాబట్టి సిగ్నల్ పోయినా ఏదీ కోల్పోరు.',
       cta: 'వసూళ్ల పోర్టల్ తెరవండి',
       more: 'అన్ని లక్షణాలు చూడండి',
+      chips: ['మీ డేటాబేస్‌లో సేవ్ అయింది', 'ఈ రోజు 12,450 వసూలు', 'సిగ్నల్ లేకున్నా పనిచేస్తుంది'],
     },
     stats: [
       { value: '1', label: 'ప్రతి వ్యాపారానికి ప్రైవేట్ డేటాబేస్' },
@@ -180,7 +182,7 @@ export const LANDING_TEXT = {
       { value: '30 + 12', label: 'రోజువారీ + నెలవారీ బ్యాకప్‌లు' },
       { value: '2', label: 'భాషలు: తెలుగు & ఇంగ్లీష్' },
     ],
-    phone: { week: 'వారం 18', paid: 'చెల్లించింది', balance: 'బాకీ', saved: 'అన్ని మార్పులు సేవ్ అయ్యాయి ✓', village: 'కొత్తపల్లి' },
+    phone: { week: 'వారం 18', paid: 'చెల్లించింది', balance: 'బాకీ', saved: 'అన్ని మార్పులు సేవ్ అయ్యాయి ✓', village: 'కొత్తపల్లి', alt: 'ఫోన్‌లో FinRoute కస్టమర్ పట్టిక: కొత్తపల్లి గ్రామ కస్టమర్లు, వారం 18 చెల్లింపులు' },
     sections: [
       {
         id: 'collect',
