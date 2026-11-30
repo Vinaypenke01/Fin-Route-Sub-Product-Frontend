@@ -31,7 +31,7 @@ export default function LoadingScreen({ message = 'Initializing secure session..
         {/* Security badge */}
         <div className="mt-8 flex items-center gap-1.5 text-[11px] text-slate-600">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>End-to-end encrypted storage & sync</span>
+          <span>Private database, secure connection</span>
         </div>
       </div>
     </div>
