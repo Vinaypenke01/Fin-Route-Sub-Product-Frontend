@@ -25,13 +25,22 @@ export function exportTrackerToCSV({
   customers = [],
   weeklyReconciliation = {},
   reconciliationComputed = {},
-  clientName = 'Route'
+  clientName = 'Route',
+  // Period reports: a heading line, a file name, and 'blob' to get the file
+  // back (for upload) instead of downloading it.
+  periodTitle = '',
+  filename = '',
+  output = 'save'
 }) {
   const rows = [];
+  // Figures exactly as on screen (rolling cash, frozen collections, adjustments)
+  const computedById = new Map((reconciliationComputed?.computedWeeks || []).map(cw => [cw.weekId, cw]));
+  const cwOf = w => computedById.get(w.id);
 
   // 1. Report Header
   rows.push([escapeCSV(`FinRoute Collect — Route Microfinance Ledger Report`)]);
   rows.push([escapeCSV(`Client / Operator: ${clientName || 'Valued Partner'}`)]);
+  if (periodTitle) rows.push([escapeCSV(periodTitle)]);
   rows.push([escapeCSV(`Exported Date: ${new Date().toLocaleString('en-IN')}`)]);
   rows.push([]); // Blank line
 
@@ -108,7 +117,7 @@ export function exportTrackerToCSV({
       }),
       totalPaid,
       balance,
-      status === 'paid' ? 'Paid Off' : status === 'renewed' ? 'Renewed' : 'Active'
+      status || 'Active'
     ];
     rows.push(row.map(escapeCSV));
   });
@@ -150,8 +159,8 @@ export function exportTrackerToCSV({
   const r1 = [
     'Weekly Collections',
     'Gross customer collections during route',
-    ...weeks.map(w => weekTotals[w.id] || 0),
-    grandTotalPaid
+    ...weeks.map(w => cwOf(w)?.collections ?? (weekTotals[w.id] || 0)),
+    reconciliationComputed?.grandTotalCollections ?? grandTotalPaid
   ];
   rows.push(r1.map(escapeCSV));
 
@@ -160,6 +169,7 @@ export function exportTrackerToCSV({
     'Cash in Hand (Opening)',
     'Opening balance brought forward from prior week',
     ...weeks.map(w => {
+      if (cwOf(w)) return cwOf(w).prevCash;
       const rec = weeklyReconciliation[w.id] || {};
       return rec.prevCash !== undefined && rec.prevCash !== null ? Number(rec.prevCash) : 0;
     }),
@@ -184,6 +194,7 @@ export function exportTrackerToCSV({
     '- Operating Expenses',
     'Fuel, travel, and route operating expenses',
     ...weeks.map(w => {
+      if (cwOf(w)) return cwOf(w).expenses;
       const rec = weeklyReconciliation[w.id] || {};
       return Number(rec.expenses || 0);
     }),
@@ -196,6 +207,7 @@ export function exportTrackerToCSV({
     '- Loan Amounts Given',
     'New loan disbursements given out this week',
     ...weeks.map(w => {
+      if (cwOf(w)) return cwOf(w).amountGiven;
       const rec = weeklyReconciliation[w.id] || {};
       return Number(rec.amountGiven || rec.amount_given || 0);
     }),
@@ -208,6 +220,7 @@ export function exportTrackerToCSV({
     '- Staff Salaries',
     'Weekly salaries paid to route officers',
     ...weeks.map(w => {
+      if (cwOf(w)) return cwOf(w).salaries;
       const rec = weeklyReconciliation[w.id] || {};
       return Number(rec.salaries || 0);
     }),
@@ -220,6 +233,7 @@ export function exportTrackerToCSV({
     '= Net Cash in Hand (Closing)',
     'Closing cash in hand at end of collection day',
     ...weeks.map(w => {
+      if (cwOf(w)) return cwOf(w).netCash;
       const rec = weeklyReconciliation[w.id] || {};
       const col = weekTotals[w.id] || 0;
       const prev = rec.prevCash !== undefined && rec.prevCash !== null ? Number(rec.prevCash) : 0;
@@ -237,8 +251,9 @@ export function exportTrackerToCSV({
   const csvString = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
 
   // 7. Trigger Browser Download
-  const cleanFileName = `FinRoute_Ledger_${String(clientName || 'Route').replace(/[^a-zA-Z0-9_-]/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+  const cleanFileName = filename || `FinRoute_Ledger_${String(clientName || 'Route').replace(/[^a-zA-Z0-9_-]/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
   const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+  if (output === 'blob') return { success: true, fileName: cleanFileName, blob };
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

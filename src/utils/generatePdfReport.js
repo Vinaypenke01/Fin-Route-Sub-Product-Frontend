@@ -23,8 +23,17 @@ export async function generatePdfReport({
   weeklyReconciliation,
   reconciliationComputed,
   setIsGeneratingPDF,
-  addToast
+  addToast,
+  // Period reports: a heading line, a file name, and 'blob' to get the file
+  // back (for upload) instead of downloading it. In 'blob' mode errors are
+  // thrown rather than shown as toasts.
+  periodTitle = '',
+  filename = '',
+  output = 'save',
+  imageQuality = 0.7,
+  renderScale = 1.25
 }) {
+  const asBlob = output === 'blob';
   // The PDF library (~900 kB) is only downloaded the first time it's needed
   if (!window.html2pdf) {
     if (addToast) addToast('Preparing PDF tools (first time only)...', 'info');
@@ -34,12 +43,13 @@ export async function generatePdfReport({
       await loadScriptOnce('/html2pdf.bundle.min.js');
     } catch (err) {
       if (setIsGeneratingPDF) setIsGeneratingPDF(false);
+      if (asBlob) throw err;
       if (addToast) addToast(err?.message || 'Could not load PDF tools.', 'error');
       return;
     }
   }
 
-  if (addToast) addToast('Generating Landscape PDF with Brand Logo & Settlements...', 'info');
+  if (addToast && !asBlob) addToast('Generating Landscape PDF with Brand Logo & Settlements...', 'info');
 
   // Chunks of max 8 weeks per horizontal landscape table
   const WEEKS_PER_CHUNK = 8;
@@ -190,7 +200,7 @@ export async function generatePdfReport({
                 <span style="display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 7pt; font-weight: 800; background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">Sub-Product</span>
               </div>
               <p style="margin: 2px 0 0; font-size: 8pt; color: #64748B; font-weight: 500;">
-                A FinRoute Product • Sunday Collections & Ledger • <strong>Part ${chunkIdx + 1} of ${weekChunks.length}: ${chunkStartWeek} – ${chunkEndWeek}</strong> ${chunkDateRange ? '(' + chunkDateRange + ')' : ''}
+                A FinRoute Product • Sunday Collections & Ledger • ${periodTitle ? '<strong style="color: #1E3A8A;">' + escapeHtml(periodTitle) + '</strong> • ' : ''}<strong>Part ${chunkIdx + 1} of ${weekChunks.length}: ${chunkStartWeek} – ${chunkEndWeek}</strong> ${chunkDateRange ? '(' + chunkDateRange + ')' : ''}
               </p>
             </div>
           </div>
@@ -200,7 +210,7 @@ export async function generatePdfReport({
           </div>
         </div>
 
-        {/* Top KPI Deck */}
+        <!-- Top KPI Deck -->
         <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 8pt; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 5px 10px;">
           <div><span style="color: #64748B;">Original Capital:</span> <strong>${formatINR(totalOriginalAll)}</strong></div>
           <div><span style="color: #64748B;">Total Payable:</span> <strong>${formatINR(totalDisbursedAll)}</strong></div>
@@ -377,14 +387,22 @@ export async function generatePdfReport({
 
   const opt = {
     margin: [6, 6, 6, 6],
-    filename: `FinRoute_Collection_Report_${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#FFFFFF' },
+    filename: filename || `FinRoute_Collection_Report_${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.pdf`,
+    // Same look; measured 200 customers x 17 weeks: 23 MB at 0.98/2, 4 MB at 0.7/1.25
+    image: { type: 'jpeg', quality: imageQuality },
+    html2canvas: { scale: renderScale, useCORS: true, logging: false, backgroundColor: '#FFFFFF' },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
     pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
   };
 
   if (setIsGeneratingPDF) setIsGeneratingPDF(true);
+  if (asBlob) {
+    try {
+      return await window.html2pdf().set(opt).from(element).outputPdf('blob');
+    } finally {
+      if (setIsGeneratingPDF) setIsGeneratingPDF(false);
+    }
+  }
   window.html2pdf().set(opt).from(element).save().then(() => {
     if (setIsGeneratingPDF) setIsGeneratingPDF(false);
     if (addToast) addToast('Horizontal Landscape PDF with Settlements downloaded!', 'success');

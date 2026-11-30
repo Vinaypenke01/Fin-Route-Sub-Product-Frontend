@@ -1,6 +1,6 @@
 # Period Closing Plan (4-month ledger periods)
 
-Status: **in progress** (P1 done) · Written 2026-11-30 · Owner: FinRoute admin
+Status: **in progress** (P1–P4 done) · Written 2026-11-30 · Owner: FinRoute admin
 
 ## 1. Goal
 
@@ -176,7 +176,7 @@ balance and every week's net cash are identical before and after.
   `periods/{period_no}-{start}-{end}/report.pdf|ledger.csv|data.json`.
 - Policies: signed-in operators can upload to a new path and read; nobody can
   update or delete (admin via the server only).
-- Size: ~3–5 MB PDF + < 1 MB others per period → ~15 MB a year against the
+- Size: ~1–4 MB PDF (200 customers: ~4 MB) + < 1 MB others per period → ~15 MB a year against the
   1 GB free storage.
 - Copy of each period's files into the master `tenant-backups` bucket
   (`periods/` folder) by the nightly backup, so they survive even if the tenant
@@ -188,7 +188,7 @@ balance and every week's net cash are identical before and after.
 |---|---|
 | Calculations (`formatters.js`, `useLedgerCalculations`) | Balance includes `carried_paid` and adjustments; week collections use `collections_snapshot` for closed weeks; opening cash of the first open week = last period's closing cash. |
 | Ledger screen (`TrackerTable`) | Shows only open-period weeks; new "Paid earlier" column; closed weeks never editable. |
-| PDF (`generatePdfReport`) | Accepts a week range, opening figures and a period title; same layout. Image quality 0.98 → 0.85 and scale 2 → 1.5 (no visible change, about half the size). Returns the file as a Blob for upload as well as download. |
+| PDF (`generatePdfReport`) | Accepts a week range and a period title; same layout. Image quality 0.98 → 0.7 and scale 2 → 1.25: measured for 200 customers × 17 weeks, 23 MB → 4 MB with text and Telugu still sharp. Returns the file as a Blob for upload as well as download. Also fixed: a stray `{/* Top KPI Deck */}` text printed in every PDF. |
 | Spreadsheet (`exportCSV`) | Same week-range option. |
 | JSON | Existing backup format, filtered to the period, plus the `periods` row. |
 | New screens | Review & close, Previous periods (with Cash book tab), Adjustment dialog, reminder banner. |

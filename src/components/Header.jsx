@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound } from 'lucide-react';
+import { UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound, Lock } from 'lucide-react';
 import { t, AVAILABLE_LANGUAGES } from '../utils/translations';
 
 export default function Header({
@@ -10,6 +10,7 @@ export default function Header({
   onOpenDeleteWeek,
   onOpenArchive,
   onOpenHistory,
+  onClosePeriod,
   onDownloadBackup,
   isDownloadingBackup = false,
   onChangePassword,
@@ -184,6 +185,17 @@ export default function Header({
             >
               <History className="w-3.5 h-3.5 text-indigo-600" />
               <span>{language === 'te' ? 'చరిత్ర' : 'History'}</span>
+            </button>
+          )}
+
+          {onClosePeriod && (
+            <button
+              onClick={onClosePeriod}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              title="Review the current period, save its report and lock it"
+            >
+              <Lock className="w-3.5 h-3.5 text-indigo-600" />
+              <span>{language === 'te' ? 'కాలం ముగించు' : 'Close period'}</span>
             </button>
           )}
 

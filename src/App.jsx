@@ -7,7 +7,7 @@ import ToastContainer from './components/Toast';
 import LoadingScreen, { TableSkeleton } from './components/LoadingScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, recalculateWeeksFromWeekOne } from './utils/formatters';
-import { customerAdjustmentTotal, getOpenWeeks, isWeekClosed } from './utils/periods';
+import { customerAdjustmentTotal, getOpenWeeks, isWeekClosed, getPeriodDue } from './utils/periods';
 import { normalizeCustomers, getCustomerVillageName } from './utils/customerNormalization';
 import { useTrackerSync } from './hooks/useTrackerSync';
 import { exportTrackerToCSV } from './utils/exportCSV';
@@ -27,6 +27,7 @@ const AppModals = lazy(() => import('./components/AppModals'));
 const LandingPage = lazy(() => import('./components/LandingPage'));
 const SuperAdminPanel = lazy(() => import('./components/SuperAdminPanel'));
 const ChangeHistoryModal = lazy(() => import('./components/ChangeHistoryModal'));
+const ClosePeriodModal = lazy(() => import('./components/ClosePeriodModal'));
 const ChangePasswordModal = lazy(() => import('./components/ChangePasswordModal'));
 
 import {
@@ -259,6 +260,8 @@ export default function App() {
   const [isAddWeekOpen, setIsAddWeekOpen] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false);
+  const [periodSnoozeUntil, setPeriodSnoozeUntil] = useState(0);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
@@ -269,7 +272,7 @@ export default function App() {
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', type: 'warning', onConfirm: null });
 
   // Background Sync, Persistence, Auto-pull, and Unload Protection via custom hook
-  useTrackerSync({
+  const { reloadLedger } = useTrackerSync({
     auth,
     tenantClient,
     weeks,
@@ -536,6 +539,23 @@ export default function App() {
       return visibleWeeks.some(w => (Number(c.payments?.[w.id]) || 0) !== 0 || c.renewedAtWeek === w.id);
     });
   }, [hasClosedPeriods, filteredCustomers, visibleWeeks]);
+
+  // Close-period reminder (snoozed until next Sunday, per account on this device)
+  const periodDue = useMemo(
+    () => getPeriodDue(weeks, periodState.periods, { months: periodState.settings?.months || 4 }),
+    [weeks, periodState.periods, periodState.settings?.months]
+  );
+  const periodSnoozeKey = auth?.email ? `FINROUTE_PERIOD_SNOOZE_${auth.email.toLowerCase()}` : null;
+  useEffect(() => {
+    try { setPeriodSnoozeUntil(periodSnoozeKey ? Number(localStorage.getItem(periodSnoozeKey)) || 0 : 0); } catch { setPeriodSnoozeUntil(0); }
+  }, [periodSnoozeKey]);
+  const snoozePeriodReminder = () => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + (7 - d.getDay() || 7)); // next Sunday
+    setPeriodSnoozeUntil(d.getTime());
+    try { if (periodSnoozeKey) localStorage.setItem(periodSnoozeKey, String(d.getTime())); } catch { /* private mode */ }
+  };
 
   // Customer Field Update & Autosave by _rowId (Prevents any customer overwriting)
   const handleUpdateCustomerField = (rowId, field, value) => {
@@ -1051,10 +1071,11 @@ export default function App() {
   const handleDownloadPDF = () => {
     import('./utils/generatePdfReport')
       .then(({ generatePdfReport }) => generatePdfReport({
-        weeks,
-        customers,
+        // Once periods are closed, the report covers the open period (as on screen)
+        weeks: visibleWeeks,
+        customers: hasClosedPeriods ? visibleCustomers : customers,
         weeklyReconciliation,
-        reconciliationComputed,
+        reconciliationComputed: visibleReconciliation,
         setIsGeneratingPDF,
         addToast
       }))
@@ -1068,10 +1089,10 @@ export default function App() {
   const handleExportCSV = () => {
     try {
       const res = exportTrackerToCSV({
-        weeks,
-        customers: filteredCustomers.length > 0 && searchQuery ? filteredCustomers : customers,
+        weeks: visibleWeeks,
+        customers: hasClosedPeriods ? visibleCustomers : (filteredCustomers.length > 0 && searchQuery ? filteredCustomers : customers),
         weeklyReconciliation,
-        reconciliationComputed,
+        reconciliationComputed: visibleReconciliation,
         clientName: auth?.businessName || auth?.clientName || 'FinRoute'
       });
       if (res?.success) {
@@ -1151,6 +1172,7 @@ export default function App() {
         onOpenDeleteWeek={handleOpenDeleteWeek}
         onOpenArchive={() => setIsArchiveOpen(true)}
         onOpenHistory={tenantClient ? () => setIsHistoryOpen(true) : undefined}
+        onClosePeriod={tenantClient && periodState.supported ? () => setIsClosePeriodOpen(true) : undefined}
         onDownloadBackup={tenantClient ? handleDownloadBackup : undefined}
         isDownloadingBackup={isDownloadingBackup}
         onChangePassword={auth?.deviceSessionManaged ? () => setIsPasswordOpen(true) : undefined}
@@ -1208,6 +1230,19 @@ export default function App() {
         setStatusFilter={setStatusFilter}
         language={language}
       />
+
+      {/* Reminder: the open period is 4 months old */}
+      {periodDue.due && periodState.supported && tenantClient && Date.now() > periodSnoozeUntil && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-3" role="status">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+            <span className="font-semibold flex-1 min-w-[220px]">
+              The period from {visibleWeeks[0]?.date} is complete ({periodDue.openWeekCount} weeks). Close it to save the report and start a fresh screen.
+            </span>
+            <button type="button" onClick={() => setIsClosePeriodOpen(true)} className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Review and close</button>
+            <button type="button" onClick={snoozePeriodReminder} className="px-3 py-1.5 rounded-lg border border-indigo-200 bg-white font-semibold cursor-pointer">Remind me next Sunday</button>
+          </div>
+        </div>
+      )}
 
       {/* 4. Tab Views (a crash here keeps the header and saved data usable) */}
       <ErrorBoundary variant="section" key={activeTab}>
@@ -1275,6 +1310,27 @@ export default function App() {
         handleConfirmDeleteCustomer={handleConfirmDeleteCustomer}
       />
       </Suspense>
+
+      {isClosePeriodOpen && (
+        <Suspense fallback={null}>
+          <ClosePeriodModal
+            isOpen={isClosePeriodOpen}
+            onClose={() => setIsClosePeriodOpen(false)}
+            onClosed={async (res) => {
+              addToast(`${res.title} closed and saved.`, 'success');
+              try { await reloadLedger(); } catch (err) { addToast(`Closed, but the ledger could not be reloaded: ${err?.message || err}. Please refresh.`, 'warning'); }
+            }}
+            weeks={weeks}
+            customers={customers}
+            weeklyReconciliation={weeklyReconciliation}
+            reconciliationComputed={reconciliationComputed}
+            periodState={periodState}
+            tenantClient={tenantClient}
+            pendingCount={outbox.pendingCount + outbox.failedCount}
+            tenant={{ email: auth?.email, businessName: auth?.businessName, clientName: auth?.clientName }}
+          />
+        </Suspense>
+      )}
 
       {isHistoryOpen && (
         <Suspense fallback={null}>

@@ -81,6 +81,28 @@ export function useTrackerSync({
     }
   };
 
+  // Put a ledger loaded from the database on screen
+  const applyServerData = (res) => {
+    if (Array.isArray(res.customers)) setCustomers(normalizeCustomers(res.customers));
+    if (Array.isArray(res.weeks) && res.weeks.length > 0) setWeeks(res.weeks);
+    if (res.weeklyReconciliation) setWeeklyReconciliation(res.weeklyReconciliation);
+    if (Array.isArray(res.archive)) setArchive(res.archive);
+    if (setPeriodState) {
+      setPeriodState({
+        periods: res.periods || [],
+        adjustments: res.adjustments || [],
+        supported: Boolean(res.periodsSupported),
+        settings: res.periodSettings || { months: 4, kept: 3 },
+      });
+    }
+  };
+
+  // Reload from the database now (e.g. after closing a period)
+  const reloadLedger = async () => {
+    if (!tenantClient) return;
+    applyServerData(await fetchTenantLedgerData(tenantClient));
+  };
+
   // Load the ledger from the tenant database (with sleeping-DB retry)
   useEffect(() => {
     if (!auth?.isSupabaseTenant || !tenantClient) return;
@@ -112,18 +134,7 @@ export function useTrackerSync({
       try {
         const res = await fetchTenantLedgerData(tenantClient);
         if (!isMounted || !res) return;
-        if (Array.isArray(res.customers)) setCustomers(normalizeCustomers(res.customers));
-        if (Array.isArray(res.weeks) && res.weeks.length > 0) setWeeks(res.weeks);
-        if (res.weeklyReconciliation) setWeeklyReconciliation(res.weeklyReconciliation);
-        if (Array.isArray(res.archive)) setArchive(res.archive);
-        if (setPeriodState) {
-          setPeriodState({
-            periods: res.periods || [],
-            adjustments: res.adjustments || [],
-            supported: Boolean(res.periodsSupported),
-            settings: res.periodSettings || { months: 4, kept: 3 },
-          });
-        }
+        applyServerData(res);
         setCloudStatus({ connected: true, isSyncing: false, text: 'Supabase DB (Private)', error: null });
       } catch (err) {
         if (!isMounted) return;
@@ -156,5 +167,5 @@ export function useTrackerSync({
     return () => { isMounted = false; };
   }, [auth?.isSupabaseTenant, tenantClient]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { ingestCloudData };
+  return { ingestCloudData, reloadLedger };
 }
