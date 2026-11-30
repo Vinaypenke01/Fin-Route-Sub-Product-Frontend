@@ -1,6 +1,6 @@
 # Period Closing Plan (4-month ledger periods)
 
-Status: **in progress** (P1–P4 done) · Written 2026-11-30 · Owner: FinRoute admin
+Status: **built** (P1–P8 on `Dev`, 2026-11-30) · admin closing on a tenant's behalf not built (see 9.5) · Written 2026-11-30 · Owner: FinRoute admin
 
 ## 1. Goal
 
@@ -244,6 +244,9 @@ Each phase is its own commit on `Dev`, with tests, and is safe to deploy alone.
 4. Customers whose loan was fully paid before the open period are **hidden**
    from the ledger screen (still in reports and the archive).
 5. The FinRoute admin **can** close a period on a tenant's behalf.
+   *Not built yet:* closing needs the tenant's full ledger and the PDF engine in
+   the admin's browser plus uploads through the server. The admin can list
+   periods, open their reports and reopen the latest one; the operator closes.
 
 Implementation note: loan renewal deletes the customer's payment rows, which
 the lock would refuse for closed weeks, so renewal now runs through the

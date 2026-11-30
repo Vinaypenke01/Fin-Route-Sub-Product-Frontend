@@ -529,6 +529,7 @@ export default function TenantSetupGuide({ onOpenAddTenant }) {
               <tr><td className="p-2">Step 8 still shows rows</td><td className="p-2">The lockdown ran in a different project. Open the tenant's SQL Editor (check the URL) and run step 3 again.</td></tr>
               <tr><td className="p-2">"Save the tenant secret key before requiring tenant sign-in"</td><td className="p-2">Paste the secret key in the same Edit form, then tick the box.</td></tr>
               <tr><td className="p-2">Tenant shows "sleeping" in health logs</td><td className="p-2">Open the tenant project in Supabase and click <b>Restore project</b>, then ping again.</td></tr>
+              <tr><td className="p-2">Operator sees "This week belongs to a closed period"</td><td className="p-2">The week was locked when its period was closed (tenant update 006). Fix the mistake with <b>Periods → Corrections</b> in the app. If the wrong last week was chosen, reopen the latest period from Tenants Directory → View → <b>Ledger periods</b> (only before it is archived).</td></tr>
               <tr><td className="p-2">Operator sees "already open on another device"</td><td className="p-2">Only one device can use an account at a time. Log out on the other device, or wait 5 minutes after closing it. Lost phone: Tenants Directory → <b>End session</b>.</td></tr>
               <tr><td className="p-2">Operator forgot their password</td><td className="p-2">Edit Tenant → type a new password → Save. It updates both FinRoute and their tenant account.</td></tr>
             </tbody>

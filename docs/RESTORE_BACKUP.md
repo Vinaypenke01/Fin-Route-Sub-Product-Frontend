@@ -40,6 +40,23 @@ Only if the project itself is fine and some rows were lost. Rows in the backup a
 after the backup are kept. Do a dry run first and make a fresh backup ("Back up now")
 before applying.
 
+## Ledger periods (tenant update 006)
+
+- Backups include the `periods` and `adjustments` tables. The restore writes
+  `periods` **last**: once a period row exists its weeks are locked, so all
+  payments and cash settlement rows must be written first.
+- Restore into a **fresh** project. Restoring into a project that already has
+  closed periods is refused for those weeks by the period lock.
+- Each closed period's report files (PDF, CSV, JSON) live in the tenant
+  project's private `period-reports` bucket, and the nightly backup keeps a
+  copy in the master `tenant-backups` bucket under
+  `<tenant id>/periods/`. To move a tenant, copy those files into the new
+  project's `period-reports` bucket with the same names
+  (`P3_..._123__report.pdf` → `periods/P3_..._123/report.pdf`).
+- A period's data file (JSON) is a readable record of that period; it is not
+  a restore file (archived payments already live in each customer's
+  `carried_paid`).
+
 ## Notes
 - Change history is restored with its original contents; the restore itself also
   appears in History as changes made by "FinRoute server".

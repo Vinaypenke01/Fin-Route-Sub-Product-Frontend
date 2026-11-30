@@ -21,12 +21,38 @@ import {
   exportTenantTables,
   backupFileName,
   selectBackupsToDelete,
+  periodCopyName,
   BACKUP_BUCKET,
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
 } from '../_shared/backup.ts';
 
 declare const Deno: any;
+
+/**
+ * Keeps a copy of every closed period's report files (tenant update 006) in
+ * the master backup bucket, so they survive even if the tenant project is
+ * lost. Copies are made once and never removed. Returns how many were copied.
+ */
+async function copyPeriodReports(serviceClient: any, tenantClient: any, tenantId: string): Promise<number> {
+  const { data: periods, error } = await tenantClient.from('periods').select('pdf_path, sheet_path, json_path');
+  if (error) return 0; // tenant update 006 not applied yet
+  const { data: existing } = await serviceClient.storage.from(BACKUP_BUCKET).list(`${tenantId}/periods`, { limit: 1000 });
+  const have = new Set((existing || []).map((f: { name: string }) => `periods/${f.name}`));
+  let copied = 0;
+  for (const p of periods || []) {
+    for (const path of [p.pdf_path, p.sheet_path, p.json_path]) {
+      const target = periodCopyName(path || '');
+      if (!target || have.has(target)) continue;
+      const { data: blob, error: dErr } = await tenantClient.storage.from('period-reports').download(path);
+      if (dErr || !blob) continue;
+      const { error: uErr } = await serviceClient.storage.from(BACKUP_BUCKET)
+        .upload(`${tenantId}/${target}`, blob, { contentType: blob.type || 'application/octet-stream', upsert: false });
+      if (!uErr) { copied++; have.add(target); }
+    }
+  }
+  return copied;
+}
 
 function sameSecret(a: string, b: string): boolean {
   if (!a || !b || a.length !== b.length) return false;
@@ -73,7 +99,8 @@ serve(withCors(async (req: Request) => {
         if (!access) { await record({ status: 'skipped', error: 'No database configured' }); continue; }
         if (!access.secretKey) { await record({ status: 'skipped', error: 'No secret key saved for this tenant' }); continue; }
 
-        const { tables, rowCounts, missing } = await exportTenantTables(getTenantDataClient(access));
+        const tenantClient = getTenantDataClient(access);
+        const { tables, rowCounts, missing } = await exportTenantTables(tenantClient);
         const now = new Date();
         const payload = JSON.stringify({
           format: BACKUP_FORMAT,
@@ -91,7 +118,10 @@ serve(withCors(async (req: Request) => {
           .upload(path, new Blob([payload], { type: 'application/json' }), { contentType: 'application/json', upsert: true });
         if (upErr) throw upErr;
 
-        await record({ status: 'success', file_path: path, size_bytes: payload.length, row_counts: rowCounts });
+        let periodFilesCopied = 0;
+        try { periodFilesCopied = await copyPeriodReports(serviceClient, tenantClient, t.id); } catch { /* reported as 0 */ }
+
+        await record({ status: 'success', file_path: path, size_bytes: payload.length, row_counts: { ...rowCounts, period_files_copied: periodFilesCopied } });
 
         // Retention for this tenant's folder
         const { data: files } = await serviceClient.storage.from(BACKUP_BUCKET).list(t.id, { limit: 1000 });

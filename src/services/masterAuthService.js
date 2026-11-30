@@ -842,3 +842,35 @@ export async function clearMasterDbHealthLogs() {
     return { success: false, message: err.message };
   }
 }
+
+/** Super-Admin: a tenant's closed ledger periods (tenant update 006). */
+export async function listTenantPeriods(tenantId) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'list_periods', { tenantId });
+    return res?.success
+      ? { success: true, supported: Boolean(res.supported), periods: res.periods || [] }
+      : { success: false, message: res?.message, periods: [] };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not load periods.'), periods: [] };
+  }
+}
+
+/** Super-Admin: a 5-minute link to one period report file. */
+export async function getPeriodFileUrl(tenantId, path, download = false) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'period_file_url', { tenantId, path, download });
+    return res?.success ? { success: true, url: res.url } : { success: false, message: res?.message };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not open the file.') };
+  }
+}
+
+/** Super-Admin: reopen the tenant's latest closed period (only before it is archived). */
+export async function reopenTenantPeriod(tenantId, reason) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'reopen_period', { tenantId, reason });
+    return res?.success ? { success: true, message: res.message } : { success: false, message: res?.message };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not reopen the period.') };
+  }
+}

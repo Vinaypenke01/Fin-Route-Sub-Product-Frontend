@@ -10,7 +10,7 @@ function formatSize(bytes) {
 }
 
 function totalRows(counts) {
-  return Object.values(counts || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+  return Object.entries(counts || {}).reduce((s, [k, v]) => (k === 'period_files_copied' ? s : s + (Number(v) || 0)), 0);
 }
 
 /** Admin: a tenant's backups (nightly + manual), download, and "Back up now". */
