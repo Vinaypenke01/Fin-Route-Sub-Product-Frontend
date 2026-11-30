@@ -1,29 +1,129 @@
 import React from 'react';
 import {
   Shield,
-  Zap,
   Database,
   Lock,
   ArrowRight,
   CheckCircle2,
-  FileSpreadsheet,
-  Users,
   Smartphone,
   BarChart3,
   Check,
-  ExternalLink,
-  Layers,
-  FileText,
+  ChevronRight,
   RefreshCw,
   Sparkles,
-  Clock,
-  ChevronRight,
-  TrendingUp,
-  Server,
-  Key
+  History,
+  DatabaseBackup,
+  CloudOff,
+  KeyRound,
+  CalendarRange,
+  Languages,
+  MapPin,
+  FileDown,
+  Wrench,
+  Activity,
+  UserX,
+  Eye,
+  HardDrive,
+  ScrollText,
+  Gauge,
+  HelpCircle,
 } from 'lucide-react';
 
+// Every statement on this page describes what the product actually does.
+// Keep it that way when features change (see README "Features").
+
+const FEATURE_GROUPS = [
+  {
+    title: 'Sunday collections',
+    tone: 'blue',
+    items: [
+      { icon: MapPin, title: 'Village-wise weekly ledger', text: 'Customers grouped by village in your route order, one column per Sunday. Week dates fill in automatically (+7 days), and customers who join later are blocked for the weeks before they joined.' },
+      { icon: Languages, title: 'Telugu and English', text: 'Names and villages in Telugu script, the whole app switchable between English and తెలుగు, and exports that open correctly in Excel.' },
+      { icon: BarChart3, title: 'Balances worked out for you', text: 'Paid, balance and Paid Off / Active status for every customer, plus totals for the route, capital given out and balance due, updated as you type.' },
+      { icon: RefreshCw, title: 'Loan renewals and archive', text: 'Renew a loan and the old cycle stays visible (struck through) while the new balance starts fresh. Finished loans move to the Loan Archive and can be restored.' },
+      { icon: Gauge, title: 'Weekly cash settlement', text: 'Opening cash, collections, expenses, new loans given and salaries for every week. Net cash in hand rolls into the next week automatically.' },
+      { icon: FileDown, title: 'PDF and Excel reports', text: 'A landscape PDF ledger with the cash settlement, and a CSV for Excel (Telugu-safe, protected against formula tricks). The PDF tool loads only when you ask for a report.' },
+    ],
+  },
+  {
+    title: 'Nothing gets lost',
+    tone: 'emerald',
+    items: [
+      { icon: CloudOff, title: 'Works when the signal drops', text: 'Every change is saved on the phone first, then sent to your database in order and retried until the server confirms it. The screen shows "All changes saved" or how many are waiting.' },
+      { icon: History, title: 'Change history', text: 'The database itself records every change: what it was, what it became, who changed it and when. Operators can search it under History; nobody can edit it.' },
+      { icon: DatabaseBackup, title: 'Nightly backups', text: 'A full copy of every business database is taken every night and kept: the last 30 days, plus one per month for 12 months.' },
+      { icon: HardDrive, title: 'Download your data anytime', text: '"My data" downloads your complete ledger as one file in one click, in the same format as the backups, so it can be restored.' },
+    ],
+  },
+  {
+    title: '4-month ledger periods',
+    tone: 'indigo',
+    items: [
+      { icon: CalendarRange, title: 'Close a period, start fresh', text: 'Every 4 months the app reminds you to close the period. You review the totals, the cash and every customer, tick "I have checked these figures", and the screen starts again from the next week.' },
+      { icon: Lock, title: 'Closed weeks are locked', text: 'The database refuses changes to a closed period, so a saved report can never disagree with the ledger. A mistake found later is fixed with a correction in the current week, with a reason.' },
+      { icon: ScrollText, title: 'Reports kept for good', text: 'Each closed period is saved as a PDF (same design as Download PDF), a spreadsheet and a data file, in private storage, and listed under Periods by month.' },
+      { icon: Database, title: 'Stays small and fast', text: 'Old payment detail is folded into each customer\'s total after three periods, so the database stays small. Balances never change, and the weekly cash book is never deleted.' },
+    ],
+  },
+  {
+    title: 'Security and access',
+    tone: 'rose',
+    items: [
+      { icon: Database, title: 'A private database per business', text: 'Every business gets its own separate database project. No other business shares its tables or can see its rows.' },
+      { icon: Shield, title: 'Locked to signed-in operators', text: 'The database rejects anyone who is not your signed-in operator. The public app key alone can read or write nothing. Passwords are never stored in the browser.' },
+      { icon: Smartphone, title: 'One device at a time', text: 'While an account is open on one phone, a second device is refused, so two people never overwrite each other. Logging out frees it at once; a closed app frees it after 5 minutes.' },
+      { icon: KeyRound, title: 'Strong passwords', text: 'At least 10 characters, weak old passwords must be changed at the next login, repeated wrong attempts lock the account for a while, and operators can change their own password.' },
+      { icon: UserX, title: 'Lost phone? End the session', text: 'Your FinRoute administrator can end a session remotely; the phone is signed out within a minute and its database access is cancelled immediately.' },
+    ],
+  },
+  {
+    title: 'Run by FinRoute for you',
+    tone: 'amber',
+    items: [
+      { icon: Wrench, title: 'Guided setup', text: 'New businesses are set up with a step-by-step guide, so every database gets the same protections and updates.' },
+      { icon: Activity, title: 'Health watched automatically', text: 'Databases are kept awake and checked automatically. App errors are reported with personal details removed, and database size is watched with warnings well before any limit.' },
+      { icon: Eye, title: 'Clear support tools', text: 'The administrator can see each business\'s database version and size, active sessions, backups and period reports, and can restore from a backup if ever needed.' },
+    ],
+  },
+];
+
+const TONES = {
+  blue: { chip: 'text-blue-700 bg-blue-50 border-blue-200', icon: 'bg-blue-100 text-blue-600', hover: 'hover:border-blue-300' },
+  emerald: { chip: 'text-emerald-700 bg-emerald-50 border-emerald-200', icon: 'bg-emerald-100 text-emerald-600', hover: 'hover:border-emerald-300' },
+  indigo: { chip: 'text-indigo-700 bg-indigo-50 border-indigo-200', icon: 'bg-indigo-100 text-indigo-600', hover: 'hover:border-indigo-300' },
+  rose: { chip: 'text-rose-700 bg-rose-50 border-rose-200', icon: 'bg-rose-100 text-rose-600', hover: 'hover:border-rose-300' },
+  amber: { chip: 'text-amber-800 bg-amber-50 border-amber-200', icon: 'bg-amber-100 text-amber-700', hover: 'hover:border-amber-300' },
+};
+
+const DATA_PRINCIPLES = [
+  { title: 'Your data belongs to your business', text: 'Your customers, payments and cash records sit in a database set up only for your business. You can download all of it at any time, and every closed period comes with a PDF, a spreadsheet and a data file.' },
+  { title: 'Kept apart, and locked', text: 'One business can never see another\'s records. The database itself checks that the request comes from your signed-in operator, so a leaked app link or key is useless on its own.' },
+  { title: 'Saved twice before it counts', text: 'A change is kept on the phone until your database confirms it. On top of that come nightly backups (30 daily, 12 monthly) and the period reports, which are never deleted automatically.' },
+  { title: 'Every change leaves a trace', text: 'The database records who changed what and when, and closed periods cannot be edited. Corrections are added openly, with a reason, instead of quietly changing old numbers.' },
+  { title: 'Only what is needed', text: 'The ledger stores what a collection business needs: names, villages, phone numbers, loan amounts, payments and cash. App error reports have names, phone numbers and amounts removed before they are sent.' },
+  { title: 'Kept small on purpose', text: 'Closing periods keeps the live database lean (around 25–35 MB for 200 customers), so the app stays fast on a phone and well inside storage limits, without losing any balance or report.' },
+];
+
+const STEPS = [
+  { title: 'Collect on Sunday', text: 'Open the route, tap each customer\'s cell and enter the amount. It is saved on the phone at once, even without signal.' },
+  { title: 'It reaches your database', text: 'As soon as there is a connection, changes go to your private database in order. "All changes saved" confirms it.' },
+  { title: 'Settle the cash', text: 'Enter expenses, new loans and salaries. Net cash in hand is worked out and carried into next Sunday.' },
+  { title: 'Close every 4 months', text: 'Review the period, close it, and its reports are saved for good. The screen starts fresh from the next week.' },
+];
+
+const FAQ = [
+  { q: 'What happens if there is no internet in the village?', a: 'Keep collecting. Every entry is stored on the phone and sent automatically, in the right order, once the signal is back. The screen shows how many changes are still waiting.' },
+  { q: 'Can two collectors use the same account at once?', a: 'No. One account works on one device at a time, so entries can never overwrite each other. Logging out frees the account immediately.' },
+  { q: 'What if a phone is lost or stolen?', a: 'Ask your FinRoute administrator to end the session. The phone is signed out within a minute and can no longer reach your data. Change the password afterwards.' },
+  { q: 'I found a mistake in an old week. Can I fix it?', a: 'In the open period, just edit the cell; History keeps the old value. In a closed period, add a correction in the current week with a reason. It updates the balance and shows in the next report.' },
+  { q: 'How long are records kept?', a: 'Period reports (PDF, spreadsheet and data file) are kept permanently. Full backups are kept for 30 days plus one per month for a year. Change history is kept for two years.' },
+  { q: 'Can I get all my data out?', a: 'Yes. "My data" downloads the complete ledger in one click, and Download PDF / Export CSV give readable reports of the current period at any time.' },
+  { q: 'Does it work in Telugu?', a: 'Yes. Customer names and villages can be written in Telugu, the app can be switched to తెలుగు, and the PDF and Excel exports keep the Telugu text intact.' },
+];
+
 export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
+  const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* 1. Header Bar */}
@@ -44,7 +144,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
               />
             </a>
             <div className="h-5 w-[1px] bg-slate-200 hidden sm:block shrink-0" />
-            <div className="flex items-center gap-1.5">
+            <div className="hidden sm:flex items-center gap-1.5">
               <span className="font-extrabold text-base text-slate-900 tracking-tight">FinRoute</span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                 Collect 2.0
@@ -54,14 +154,17 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
 
           {/* Navigation Links & Actions */}
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>PostgreSQL Master Online</span>
-            </div>
+            <nav className="hidden md:flex items-center gap-1 text-xs font-semibold text-slate-600" aria-label="Page sections">
+              {[['features', 'Features'], ['your-data', 'Your data'], ['how-it-works', 'How it works'], ['faq', 'Questions']].map(([id, label]) => (
+                <button key={id} type="button" onClick={() => scrollTo(id)} className="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 cursor-pointer">
+                  {label}
+                </button>
+              ))}
+            </nav>
 
             <button
               onClick={onOpenLogin}
-              className="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer hover:shadow-blue-500/20"
+              className="px-4 py-1.5 whitespace-nowrap text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer hover:shadow-blue-500/20"
             >
               <span>Partner Sign In</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -75,21 +178,21 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold mb-6 shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-spin" style={{ animationDuration: '4s' }} />
-            <span>Dedicated Isolated Supabase Databases • Sub-50ms ACID Latency</span>
+            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <span>A private database for every business • Telugu &amp; English</span>
           </div>
 
           {/* Headline */}
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-tight sm:leading-none">
-            High-Performance Weekly <br />
+            The Sunday Collection <br />
             <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-800 bg-clip-text text-transparent">
-              Microfinance & Route Ledger
+              Ledger for Microfinance Routes
             </span>
           </h1>
 
           {/* Subtitle */}
           <p className="mt-5 text-sm sm:text-base lg:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed font-normal">
-            Engineered specifically for village-wise microfinance routes. Complete tenant data isolation on private PostgreSQL databases, bilingual Telugu & English customer management, automated rolling cash settlement, and bank-grade PDF reports.
+            Record weekly payments village by village, see every balance instantly, settle the week&apos;s cash, and close each 4-month period with a report you can keep. Your records stay in your own private database, saved on the phone first so nothing is lost when the signal drops.
           </p>
 
           {/* CTA Buttons */}
@@ -103,33 +206,21 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
             </button>
 
             <button
-              onClick={() => {
-                document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onClick={() => scrollTo('features')}
               className="px-5 py-3 text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl shadow-2xs transition-all cursor-pointer"
             >
-              Explore Capabilities
+              See all features
             </button>
           </div>
 
           {/* Quick Pillars */}
           <div className="mt-10 pt-6 border-t border-slate-200/60 flex flex-wrap justify-center items-center gap-5 sm:gap-8 text-xs text-slate-600 font-semibold">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>100% Dedicated Private Databases</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Native Telugu Script & Dual Loan Cycles</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Automated 8-Point Cash Reconciliation</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Zero 20k Spreadsheet Row Caps</span>
-            </span>
+            {['Your own private database', 'Saves even without signal', 'One device at a time', 'Nightly backups and period reports'].map(t => (
+              <span key={t} className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{t}</span>
+              </span>
+            ))}
           </div>
         </div>
       </section>
@@ -308,7 +399,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
             {/* Footer Bar */}
             <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
               <span className="flex items-center gap-1.5 font-medium">
-                <Check className="w-3.5 h-3.5 text-emerald-600" /> Auto-saved securely to PostgreSQL
+                <Check className="w-3.5 h-3.5 text-emerald-600" /> Saved on the phone first, then to your private database
               </span>
               <a
                 href="https://wa.me/918978388567?text=Hello!%20I%20am%20interested%20in%20FinRoute%20Collect.%20I%20would%20like%20to%20launch%20the%20live%20system%20for%20our%20collection%20routes."
@@ -325,102 +416,151 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
         </div>
       </section>
 
-      {/* 4. Feature Highlights */}
-      <section id="features" className="py-16 sm:py-20 bg-white">
+      {/* 4. Features, grouped */}
+      <section id="features" className="py-16 sm:py-20 bg-white scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-center max-w-3xl mx-auto mb-12">
             <span className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full uppercase tracking-wider">
-              Engineered for Scale
+              What you get
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
-              Why Route Finance Operators Choose FinRoute
+              Everything a collection route needs, in one ledger
             </h2>
             <p className="mt-3 text-slate-600 text-sm">
-              Replace fragile spreadsheets with robust PostgreSQL isolation, real-time concurrency, and audit logs.
+              Built for field collectors on a phone and owners who need numbers they can trust.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Feature 1 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-blue-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <Database className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Dedicated Isolated Databases</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Each operator gets a private, dedicated PostgreSQL Supabase instance. Zero shared rows, isolated tables, and complete data sovereignty.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-emerald-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <FileText className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Telugu & Bilingual Records</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                First-class UTF-8 Telugu support. Search, filter, and export customer names, village routes, and notes without encoding glitches.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <BarChart3 className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Automated Cash Settlement</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                8-point financial reconciliation accounts for opening cash, collections, bank transfers, field expenses, and staff salaries.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-purple-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <RefreshCw className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Cycle 2 Renewals & Archive</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Seamless customer renewal retains complete cycle 1 payment history with strikethrough styling while resetting new cycle balances.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-amber-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <Server className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Zero Concurrency Locks</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                PostgreSQL ACID row-level locking ensures route officers can update payments simultaneously without overwriting data or cell quotas.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/90 hover:border-rose-300 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                <Shield className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Super-Admin Console</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Centralized registry to provision new tenant databases, monitor latency, audit activity logs, and manage tenant credentials.
-              </p>
-            </div>
+          <div className="space-y-12">
+            {FEATURE_GROUPS.map(group => {
+              const tone = TONES[group.tone];
+              return (
+                <div key={group.title}>
+                  <h3 className="mb-4">
+                    <span className={`text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider border ${tone.chip}`}>{group.title}</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {group.items.map(({ icon: Icon, title, text }) => (
+                      <div key={title} className={`p-5 rounded-2xl bg-slate-50 border border-slate-200/90 ${tone.hover} hover:shadow-md transition-all`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${tone.icon}`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <h4 className="text-sm font-bold text-slate-900 mb-1.5">{title}</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">{text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 5. Bottom Call to Action */}
+      {/* 5. How we treat your data */}
+      <section id="your-data" className="py-16 sm:py-20 bg-slate-900 text-white scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="text-[11px] font-bold text-emerald-300 bg-emerald-400/10 border border-emerald-400/30 px-3 py-1 rounded-full uppercase tracking-wider">
+              Your data
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black mt-2">How we think about your records</h2>
+            <p className="mt-3 text-slate-300 text-sm">
+              A collection business runs on trust: in the numbers, and in who can see them. These are the rules the product is built around.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {DATA_PRINCIPLES.map((p, i) => (
+              <div key={p.title} className="p-5 rounded-2xl bg-white/5 border border-white/10">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-6 h-6 rounded-full bg-emerald-400/15 text-emerald-300 text-xs font-black flex items-center justify-center">{i + 1}</span>
+                  <h3 className="text-sm font-bold">{p.title}</h3>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">{p.text}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Retention at a glance */}
+          <div className="mt-10 overflow-x-auto rounded-2xl border border-white/10">
+            <table className="w-full text-xs text-left">
+              <caption className="sr-only">How long each kind of record is kept</caption>
+              <thead className="bg-white/5 text-slate-300">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Record</th>
+                  <th className="px-4 py-2.5 font-semibold">Where it is kept</th>
+                  <th className="px-4 py-2.5 font-semibold">How long</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10 text-slate-200">
+                <tr><td className="px-4 py-2.5 font-semibold">Current period ledger</td><td className="px-4 py-2.5">Your private database</td><td className="px-4 py-2.5">Until the period is closed and 3 more periods have passed</td></tr>
+                <tr><td className="px-4 py-2.5 font-semibold">Customer balances and weekly cash book</td><td className="px-4 py-2.5">Your private database</td><td className="px-4 py-2.5">Always (never deleted)</td></tr>
+                <tr><td className="px-4 py-2.5 font-semibold">Period reports (PDF, spreadsheet, data file)</td><td className="px-4 py-2.5">Private storage, with a copy in the backups</td><td className="px-4 py-2.5">Permanently</td></tr>
+                <tr><td className="px-4 py-2.5 font-semibold">Full backups</td><td className="px-4 py-2.5">FinRoute backup storage (private)</td><td className="px-4 py-2.5">30 daily + 12 monthly</td></tr>
+                <tr><td className="px-4 py-2.5 font-semibold">Change history</td><td className="px-4 py-2.5">Your private database</td><td className="px-4 py-2.5">2 years</td></tr>
+                <tr><td className="px-4 py-2.5 font-semibold">Unsent changes</td><td className="px-4 py-2.5">The phone, until the database confirms them</td><td className="px-4 py-2.5">Until sent</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. How a week works */}
+      <section id="how-it-works" className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200 scroll-mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full uppercase tracking-wider">
+              How it works
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">From Sunday collection to a closed period</h2>
+          </div>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <span className="w-8 h-8 rounded-full bg-indigo-600 text-white text-sm font-black flex items-center justify-center mb-3">{i + 1}</span>
+                <h3 className="text-sm font-bold text-slate-900 mb-1.5">{s.title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 7. Common questions */}
+      <section id="faq" className="py-16 sm:py-20 bg-white scroll-mt-16">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full uppercase tracking-wider">
+              Questions
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">Common questions</h2>
+          </div>
+          <div className="space-y-2">
+            {FAQ.map(item => (
+              <details key={item.q} className="group rounded-xl border border-slate-200 bg-slate-50 open:bg-white open:shadow-sm">
+                <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none text-sm font-bold text-slate-900">
+                  <span className="flex items-center gap-2"><HelpCircle className="w-4 h-4 text-blue-600 shrink-0" />{item.q}</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-90" />
+                </summary>
+                <p className="px-4 pb-4 pl-10 text-xs text-slate-600 leading-relaxed">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Bottom Call to Action */}
       <section className="py-14 bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-900 text-white">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-2xl sm:text-3xl font-black">
-            Ready to Upgrade Your Route Collection Operations?
+            Ready to move your routes off paper and spreadsheets?
           </h2>
           <p className="mt-3 text-sm text-blue-100 max-w-2xl mx-auto">
-            Experience the speed, reliability, and security of private database microfinance software built specifically for field teams.
+            Talk to FinRoute to set up your private database, or sign in if your business already has an account.
           </p>
 
-          <div className="mt-8 flex flex-wrap justify-center items-center gap-4">
+          <div className="mt-8 flex flex-wrap justify-center items-center gap-3">
             <button
               onClick={onOpenLogin}
               className="px-6 py-3 bg-white text-blue-800 hover:bg-blue-50 font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
@@ -428,11 +568,20 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
               <span>Partner Sign In</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+            <a
+              href="https://wa.me/918978388567?text=Hello!%20I%20am%20interested%20in%20FinRoute%20Collect%20for%20our%20collection%20routes."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3 bg-transparent border border-white/40 hover:bg-white/10 font-bold text-sm rounded-xl transition-all flex items-center gap-2"
+            >
+              <span>Contact on WhatsApp</span>
+              <ChevronRight className="w-4 h-4" />
+            </a>
           </div>
         </div>
       </section>
 
-      {/* 6. Footer */}
+      {/* 9. Footer */}
       <footer className="mt-auto border-t border-slate-200 py-8 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <div className="flex items-center gap-3">
@@ -442,10 +591,10 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin }) {
               className="h-6 w-auto object-contain opacity-80"
             />
             <span className="font-bold text-slate-700">FinRoute Collect</span>
-            <span>• Microfinance & Weekly Route Ledger</span>
+            <span>• Microfinance &amp; Weekly Route Ledger</span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={onOpenLogin}
               className="text-slate-600 hover:text-blue-600 font-semibold cursor-pointer"
