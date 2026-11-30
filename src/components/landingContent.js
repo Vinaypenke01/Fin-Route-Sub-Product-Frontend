@@ -13,6 +13,7 @@ export const LANDING_TEXT = {
       sub: 'Record weekly payments village by village, see every balance instantly, settle the week\'s cash and close each 4-month period with a report you keep. Saved on the phone first, so nothing is lost when the signal drops.',
       cta: 'Open Collection Portal',
       more: 'See all features',
+      chips: ['Saved to your database', '12,450 collected today', 'Works without signal'],
     },
     stats: [
       { value: '1', label: 'private database per business' },
@@ -173,6 +174,7 @@ export const LANDING_TEXT = {
       sub: 'గ్రామాల వారీగా వారపు చెల్లింపులు నమోదు చేయండి, ప్రతి బాకీని వెంటనే చూడండి, వారం నగదు లెక్క తేల్చండి, ప్రతి 4 నెలల కాలాన్ని నివేదికతో ముగించండి. ముందుగా ఫోన్‌లోనే సేవ్ అవుతుంది, కాబట్టి సిగ్నల్ పోయినా ఏదీ కోల్పోరు.',
       cta: 'వసూళ్ల పోర్టల్ తెరవండి',
       more: 'అన్ని లక్షణాలు చూడండి',
+      chips: ['మీ డేటాబేస్‌లో సేవ్ అయింది', 'ఈ రోజు 12,450 వసూలు', 'సిగ్నల్ లేకున్నా పనిచేస్తుంది'],
     },
     stats: [
       { value: '1', label: 'ప్రతి వ్యాపారానికి ప్రైవేట్ డేటాబేస్' },

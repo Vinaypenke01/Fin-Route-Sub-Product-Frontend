@@ -17,6 +17,7 @@ import {
   Languages,
   MessageCircle,
   Phone,
+  Sparkles,
 } from 'lucide-react';
 import { LANDING_TEXT } from './landingContent';
 
@@ -124,15 +125,15 @@ function PhoneLedger({ t }) {
             <span className="text-right">{t.phone.paid}</span>
             <span className="text-right">{t.phone.balance}</span>
           </div>
-          {rows.map(([name, paid, bal]) => (
-            <div key={name} className="grid grid-cols-3 items-center px-3 py-2 text-[11px]">
+          {rows.map(([name, paid, bal], i) => (
+            <div key={name} className="grid grid-cols-3 items-center px-3 py-2 text-[11px] lp-row-in" style={{ '--d': `${700 + i * 350}ms` }}>
               <span className="font-telugu font-semibold text-slate-800 truncate">{name}</span>
               <span className={`text-right font-bold ${paid === '—' ? 'text-slate-300' : 'text-emerald-600'}`}>{paid}</span>
               <span className="text-right font-semibold text-rose-600">{bal}</span>
             </div>
           ))}
         </div>
-        <div className="m-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[10px] font-bold text-emerald-700 text-center">
+        <div className="m-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[10px] font-bold text-emerald-700 text-center lp-row-in" style={{ '--d': '2200ms' }}>
           {t.phone.saved}
         </div>
       </div>
@@ -267,11 +268,43 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
   const t = LANDING_TEXT[lang];
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   const runIcons = [Wrench, Activity, Eye];
+  const rootRef = React.useRef(null);
+  const [scrolled, setScrolled] = React.useState(false);
+  const highlights = t.sections.flatMap(s => s.items.map(([title]) => title));
+
+  // Scroll reveal: mark elements with data-shown once they come on screen.
+  React.useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const items = [...root.querySelectorAll('[data-reveal]:not([data-shown])')];
+    if (typeof IntersectionObserver === 'undefined') {
+      items.forEach(el => { el.dataset.shown = '1'; });
+      return undefined;
+    }
+    root.dataset.anim = '1';
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.dataset.shown = '1';
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [lang]);
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <div lang={lang} className={`min-h-screen bg-white text-slate-900 flex flex-col selection:bg-blue-600 selection:text-white ${lang === 'te' ? 'font-telugu' : 'font-sans'}`}>
+    <div ref={rootRef} lang={lang} className={`min-h-screen overflow-x-clip bg-white text-slate-900 flex flex-col selection:bg-blue-600 selection:text-white ${lang === 'te' ? 'font-telugu' : 'font-sans'}`}>
       {/* Header */}
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-40">
+      <header className={`border-b bg-white/85 backdrop-blur-md sticky top-0 z-40 transition-shadow duration-300 ${scrolled ? 'border-slate-200 shadow-lg shadow-slate-900/5' : 'border-transparent'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <a href="https://fin-route.site/" target="_blank" rel="noopener noreferrer" className="block hover:opacity-90 transition-opacity shrink-0">
@@ -282,7 +315,10 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
 
           <nav className="hidden lg:flex items-center gap-1 text-[13px] font-semibold text-slate-600" aria-label="Page sections">
             {[['features', t.nav.features], ['your-data', t.nav.data], ['how-it-works', t.nav.how], ['faq', t.nav.faq], ['contact', t.nav.contact]].map(([id, label]) => (
-              <button key={id} type="button" onClick={() => scrollTo(id)} className="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 cursor-pointer">{label}</button>
+              <button key={id} type="button" onClick={() => scrollTo(id)} className="group relative px-3 py-1.5 rounded-lg hover:text-slate-900 cursor-pointer">
+                {label}
+                <span className="absolute left-3 right-3 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" aria-hidden="true" />
+              </button>
             ))}
           </nav>
 
@@ -305,10 +341,10 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             )}
             <button
               onClick={onOpenLogin}
-              className="px-3.5 py-1.5 whitespace-nowrap text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+              className="group px-3.5 py-1.5 whitespace-nowrap text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <span>{t.nav.signIn}</span>
-              <ArrowRight className="w-3.5 h-3.5 hidden sm:block" />
+              <ArrowRight className="w-3.5 h-3.5 hidden sm:block transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>
@@ -316,49 +352,81 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
 
       {/* Hero: split layout */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-white to-indigo-50">
-        <div className="absolute -top-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-200/40 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-32 -left-24 w-[24rem] h-[24rem] rounded-full bg-blue-200/40 blur-3xl" aria-hidden="true" />
+        <div className="absolute inset-0 lp-grid-bg" aria-hidden="true" />
+        <div className="absolute -top-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-300/40 blur-3xl lp-blob" aria-hidden="true" />
+        <div className="absolute -bottom-32 -left-24 w-[24rem] h-[24rem] rounded-full bg-sky-300/40 blur-3xl lp-blob" style={{ animationDelay: '-6s' }} aria-hidden="true" />
+        <div className="absolute top-1/3 left-1/2 w-[18rem] h-[18rem] rounded-full bg-violet-300/30 blur-3xl lp-blob" style={{ animationDelay: '-11s' }} aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid lg:grid-cols-[1.15fr_0.85fr] gap-12 items-center">
           <div className="text-center lg:text-left">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white ring-1 ring-blue-200 text-blue-700 text-xs font-bold shadow-2xs">
+            <span data-reveal="up" className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 ring-1 ring-blue-200 text-blue-700 text-xs font-bold shadow-sm">
+              <span className="relative flex w-2 h-2" aria-hidden="true">
+                <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
+              </span>
               <ShieldCheck className="w-3.5 h-3.5" /> {t.hero.badge}
             </span>
-            <h1 className={`mt-5 font-black tracking-tight text-slate-900 ${lang === 'te' ? 'text-3xl sm:text-5xl leading-snug' : 'text-4xl sm:text-6xl leading-[1.05]'}`}>
+            <h1 data-reveal="up" style={{ '--d': '100ms' }} className={`mt-5 font-black tracking-tight text-slate-900 ${lang === 'te' ? 'text-3xl sm:text-5xl leading-snug' : 'text-4xl sm:text-6xl leading-[1.05]'}`}>
               {t.hero.title1}
-              <span className="block bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">{t.hero.title2}</span>
+              <span className="block bg-gradient-to-r from-blue-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent lp-gradient-text">{t.hero.title2}</span>
             </h1>
-            <p className="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">{t.hero.sub}</p>
-            <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+            <p data-reveal="up" style={{ '--d': '200ms' }} className="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">{t.hero.sub}</p>
+            <div data-reveal="up" style={{ '--d': '300ms' }} className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3">
               <button
                 onClick={onOpenLogin}
-                className="px-6 py-3 text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-600/25 transition-all flex items-center gap-2 cursor-pointer"
+                className="group lp-shine px-6 py-3 text-sm font-extrabold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 lp-gradient-bg rounded-xl shadow-xl shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:-translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer"
               >
-                {t.hero.cta} <ArrowRight className="w-4 h-4" />
+                {t.hero.cta} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() => scrollTo('features')}
-                className="px-5 py-3 text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 ring-1 ring-slate-200 rounded-xl transition-all cursor-pointer"
+                className="px-5 py-3 text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white/90 hover:bg-white ring-1 ring-slate-200 hover:ring-indigo-300 rounded-xl hover:-translate-y-0.5 transition-all cursor-pointer"
               >
                 {t.hero.more}
               </button>
             </div>
           </div>
-          <PhoneLedger t={t} />
+          <div data-reveal="zoom" style={{ '--d': '250ms' }} className="relative">
+            <div className="absolute inset-0 m-auto w-72 h-72 rounded-full border-2 border-dashed border-indigo-200 lp-spin-slow" aria-hidden="true" />
+            <div className="lp-float">
+              <PhoneLedger t={t} />
+            </div>
+            {/* Floating highlight chips around the phone */}
+            <div className="hidden sm:flex absolute top-8 -left-2 lg:-left-10 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-emerald-700 shadow-xl shadow-emerald-900/10 ring-1 ring-emerald-100 lp-float-sm">
+              <CheckCircle2 className="w-4 h-4" /> {t.hero.chips[0]}
+            </div>
+            <div className="hidden sm:flex absolute top-1/2 -right-2 lg:-right-8 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-indigo-700 shadow-xl shadow-indigo-900/10 ring-1 ring-indigo-100 lp-float-sm" style={{ animationDelay: '-1.5s' }}>
+              <span className="text-base leading-none">₹</span> {t.hero.chips[1]}
+            </div>
+            <div className="hidden sm:flex absolute bottom-10 -left-4 lg:-left-6 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-bold text-white shadow-xl lp-float-sm" style={{ animationDelay: '-3s' }}>
+              <CloudOff className="w-4 h-4 text-amber-300" /> {t.hero.chips[2]}
+            </div>
+          </div>
         </div>
 
         {/* Key numbers */}
         <div className="relative border-y border-slate-200/80 bg-white/70 backdrop-blur">
           <dl className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 divide-x divide-slate-200">
-            {t.stats.map(s => (
-              <div key={s.label} className="px-4 py-6 text-center">
+            {t.stats.map((s, i) => (
+              <div key={s.label} data-reveal="zoom" style={{ '--d': `${i * 100}ms` }} className="group px-4 py-6 text-center">
                 <dt className="sr-only">{s.label}</dt>
-                <dd className="text-3xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">{s.value}</dd>
+                <dd className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-blue-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent lp-gradient-text transition-transform duration-300 group-hover:scale-110">{s.value}</dd>
                 <dd className="mt-1 text-xs font-semibold text-slate-500">{s.label}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
+
+      {/* Moving strip of highlights */}
+      <div className="lp-marquee-wrap relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 lp-gradient-bg text-white py-3.5" aria-hidden="true">
+        <div className="lp-marquee flex w-max gap-3">
+          {[...highlights, ...highlights].map((h, i) => (
+            <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 ring-1 ring-white/20 px-4 py-1.5 text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" /> {h}
+            </span>
+          ))}
+        </div>
+      </div>
 
       {/* Features: alternating rows */}
       <section id="features" className="scroll-mt-16">
@@ -369,12 +437,14 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             <div key={s.id} className={i % 2 ? 'bg-slate-50' : 'bg-white'}>
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
                 <div className={flip ? 'lg:order-2' : ''}>
-                  <p className={`text-xs font-extrabold uppercase tracking-widest ${ACCENTS[s.id]}`}>{s.eyebrow}</p>
-                  <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{s.title}</h2>
+                  <p data-reveal="up" className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest ${ACCENTS[s.id]}`}>
+                    <span className="w-6 h-0.5 rounded-full bg-current" aria-hidden="true" />{s.eyebrow}
+                  </p>
+                  <h2 data-reveal="up" style={{ '--d': '80ms' }} className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{s.title}</h2>
                   <ul className="mt-7 space-y-5">
-                    {s.items.map(([title, text]) => (
-                      <li key={title} className="flex gap-3">
-                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${ACCENTS[s.id]}`} />
+                    {s.items.map(([title, text], j) => (
+                      <li key={title} data-reveal={flip ? 'right' : 'left'} style={{ '--d': `${150 + j * 110}ms` }} className="group flex gap-3 rounded-xl -mx-3 px-3 py-2 hover:bg-white hover:shadow-md hover:shadow-slate-200/70 transition-all">
+                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 transition-transform group-hover:scale-125 ${ACCENTS[s.id]}`} />
                         <div>
                           <p className="text-sm font-bold text-slate-900">{title}</p>
                           <p className="mt-0.5 text-sm text-slate-600 leading-relaxed">{text}</p>
@@ -383,9 +453,9 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                     ))}
                   </ul>
                 </div>
-                <div className={`relative ${flip ? 'lg:order-1' : ''}`}>
-                  <div className={`absolute inset-0 -m-4 sm:-m-8 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[s.id]}`} aria-hidden="true" />
-                  <div className="relative">
+                <div data-reveal={flip ? 'left' : 'right'} style={{ '--d': '150ms' }} className={`relative ${flip ? 'lg:order-1' : ''}`}>
+                  <div className={`absolute inset-0 -m-4 sm:-m-8 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[s.id]} transition-transform duration-500 ${flip ? '-rotate-2' : 'rotate-2'}`} aria-hidden="true" />
+                  <div className="relative lp-lift">
                     <Visual t={t} />
                   </div>
                 </div>
@@ -402,8 +472,10 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
               {t.run.items.map(([title, text], idx) => {
                 const Icon = runIcons[idx];
                 return (
-                  <div key={title} className="flex gap-3">
-                    <Icon className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div key={title} data-reveal="up" style={{ '--d': `${idx * 120}ms` }} className="group flex gap-3 rounded-2xl p-3 -m-3 hover:bg-amber-50 transition-colors">
+                    <span className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110">
+                      <Icon className="w-5 h-5" />
+                    </span>
                     <div>
                       <p className="text-sm font-bold text-slate-900">{title}</p>
                       <p className="mt-0.5 text-sm text-slate-600 leading-relaxed">{text}</p>
@@ -417,25 +489,27 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
       </section>
 
       {/* Your data: numbered list on dark */}
-      <section id="your-data" className="scroll-mt-16 bg-slate-950 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="max-w-3xl">
+      <section id="your-data" className="relative overflow-hidden scroll-mt-16 bg-slate-950 text-white">
+        <div className="absolute -top-40 right-0 w-[30rem] h-[30rem] rounded-full bg-emerald-500/15 blur-3xl lp-blob" aria-hidden="true" />
+        <div className="absolute -bottom-40 -left-20 w-[26rem] h-[26rem] rounded-full bg-indigo-500/20 blur-3xl lp-blob" style={{ animationDelay: '-8s' }} aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <div data-reveal="up" className="max-w-3xl">
             <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-400">{t.data.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-4xl font-black leading-tight">{t.data.title}</h2>
             <p className="mt-4 text-slate-300">{t.data.sub}</p>
           </div>
           <ol className="mt-12 grid md:grid-cols-2 gap-x-14 gap-y-10">
             {t.data.principles.map(([title, text], i) => (
-              <li key={title} className="flex gap-5">
-                <span className="text-4xl font-black leading-none bg-gradient-to-b from-emerald-300 to-emerald-600 bg-clip-text text-transparent tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                <div className="border-l border-white/10 pl-5">
+              <li key={title} data-reveal="up" style={{ '--d': `${(i % 2) * 120}ms` }} className="group flex gap-5">
+                <span className="text-4xl font-black leading-none bg-gradient-to-b from-emerald-300 to-emerald-600 bg-clip-text text-transparent tabular-nums transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">{String(i + 1).padStart(2, '0')}</span>
+                <div className="border-l border-white/10 group-hover:border-emerald-400/60 transition-colors pl-5">
                   <p className="font-bold">{title}</p>
                   <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{text}</p>
                 </div>
               </li>
             ))}
           </ol>
-          <div className="mt-14 overflow-x-auto">
+          <div data-reveal="up" className="mt-14 overflow-x-auto">
             <table className="w-full text-sm text-left">
               <caption className="text-left text-xs font-bold uppercase tracking-widest text-slate-400 pb-3">{t.data.table.caption}</caption>
               <thead className="text-slate-400 border-b border-white/15">
@@ -443,7 +517,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
               </thead>
               <tbody className="divide-y divide-white/10 text-slate-200">
                 {t.data.table.rows.map(r => (
-                  <tr key={r[0]}>
+                  <tr key={r[0]} className="hover:bg-white/5 transition-colors">
                     <td className="py-3 pr-6 font-semibold text-white">{r[0]}</td>
                     <td className="py-3 pr-6">{r[1]}</td>
                     <td className="py-3 pr-6 text-emerald-300 font-semibold">{r[2]}</td>
@@ -458,15 +532,15 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
       {/* How it works: connected timeline */}
       <section id="how-it-works" className="scroll-mt-16 bg-gradient-to-b from-white to-indigo-50/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="text-center max-w-3xl mx-auto">
+          <div data-reveal="up" className="text-center max-w-3xl mx-auto">
             <p className="text-xs font-extrabold uppercase tracking-widest text-indigo-700">{t.how.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.how.title}</h2>
           </div>
-          <ol className="relative mt-14 grid lg:grid-cols-4 gap-10 lg:gap-6">
-            <div className="hidden lg:block absolute top-5 left-[12.5%] right-[12.5%] h-0.5 bg-gradient-to-r from-blue-300 via-indigo-300 to-violet-300" aria-hidden="true" />
+          <ol data-reveal="up" className="relative mt-14 grid lg:grid-cols-4 gap-10 lg:gap-6">
+            <div className="hidden lg:block absolute top-5 left-[12.5%] right-[12.5%] h-1 rounded-full bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 lp-draw" aria-hidden="true" />
             {t.how.steps.map(([title, text], i) => (
-              <li key={title} className="relative flex lg:block gap-4 lg:text-center">
-                <span className="relative z-10 shrink-0 w-10 h-10 lg:mx-auto rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center ring-4 ring-white shadow-md">{i + 1}</span>
+              <li key={title} data-reveal="zoom" style={{ '--d': `${300 + i * 250}ms` }} className="group relative flex lg:block gap-4 lg:text-center">
+                <span className="relative z-10 shrink-0 w-10 h-10 lg:mx-auto rounded-full bg-gradient-to-br from-blue-600 to-violet-600 text-white font-black flex items-center justify-center ring-4 ring-white shadow-lg shadow-indigo-500/30 transition-transform duration-300 group-hover:scale-125">{i + 1}</span>
                 <div className="lg:mt-5">
                   <p className="font-bold text-slate-900">{title}</p>
                   <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{text}</p>
@@ -480,19 +554,19 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
       {/* Questions: two columns */}
       <section id="faq" className="scroll-mt-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid lg:grid-cols-[0.8fr_1.2fr] gap-10">
-          <div>
+          <div data-reveal="up">
             <p className="text-xs font-extrabold uppercase tracking-widest text-slate-500">{t.faq.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.faq.title}</h2>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800">
               {t.cta.whatsapp} <ChevronRight className="w-4 h-4" />
             </a>
           </div>
-          <div className="divide-y divide-slate-200 border-y border-slate-200">
+          <div data-reveal="up" style={{ '--d': '120ms' }} className="divide-y divide-slate-200 border-y border-slate-200">
             {t.faq.items.map(([q, a]) => (
               <details key={q} className="group py-1">
-                <summary className="flex items-center justify-between gap-4 py-3.5 cursor-pointer list-none font-bold text-slate-900">
+                <summary className="flex items-center justify-between gap-4 py-3.5 cursor-pointer list-none font-bold text-slate-900 hover:text-indigo-700 transition-colors">
                   <span>{q}</span>
-                  <span className="shrink-0 w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 transition-transform group-open:rotate-45">+</span>
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 transition-all duration-300 group-open:rotate-45 group-open:bg-indigo-600 group-open:text-white group-hover:bg-indigo-100">+</span>
                 </summary>
                 <p className="pb-4 pr-10 text-sm text-slate-600 leading-relaxed">{a}</p>
               </details>
@@ -504,7 +578,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
       {/* Contact form: opens WhatsApp with the details filled in */}
       <section id="contact" className="scroll-mt-16 bg-gradient-to-b from-emerald-50/70 to-white border-t border-emerald-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
-          <div className="lg:col-span-2 text-center lg:text-left">
+          <div data-reveal="left" className="lg:col-span-2 text-center lg:text-left">
             <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-700">{t.contact.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.contact.title}</h2>
             <p className="mt-3 text-slate-600">{t.contact.sub}</p>
@@ -517,24 +591,26 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
               <Phone className="w-4 h-4 text-emerald-600" /> +91 89783 88567
             </a>
           </div>
-          <div className="lg:col-span-3 rounded-3xl bg-white border border-slate-200 shadow-xl shadow-emerald-900/5 p-5 sm:p-8">
+          <div data-reveal="right" style={{ '--d': '120ms' }} className="lg:col-span-3 rounded-3xl bg-white border border-slate-200 shadow-2xl shadow-emerald-900/10 ring-1 ring-emerald-100 p-5 sm:p-8 hover:shadow-emerald-900/20 transition-shadow duration-500">
             <ContactForm key={lang} c={t.contact} />
           </div>
         </div>
       </section>
 
       {/* Closing call to action */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 text-white">
-        <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-        <div className="relative max-w-5xl mx-auto px-4 py-16 text-center">
-          <h2 className="text-2xl sm:text-3xl font-black">{t.cta.title}</h2>
+      <section className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-violet-700 to-fuchsia-700 lp-gradient-bg text-white">
+        <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/15 blur-2xl lp-blob" aria-hidden="true" />
+        <div className="absolute -left-16 -bottom-24 w-72 h-72 rounded-full bg-sky-300/20 blur-2xl lp-blob" style={{ animationDelay: '-7s' }} aria-hidden="true" />
+        <div data-reveal="zoom" className="relative max-w-5xl mx-auto px-4 py-16 sm:py-20 text-center">
+          <Sparkles className="w-8 h-8 mx-auto text-amber-300 lp-float-sm" aria-hidden="true" />
+          <h2 className="mt-3 text-2xl sm:text-4xl font-black">{t.cta.title}</h2>
           <p className="mt-3 text-blue-100 max-w-2xl mx-auto">{t.cta.sub}</p>
           <div className="mt-8 flex flex-wrap justify-center items-center gap-3">
-            <button onClick={onOpenLogin} className="px-6 py-3 bg-white text-blue-800 hover:bg-blue-50 font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer">
-              {t.cta.signIn} <ArrowRight className="w-4 h-4" />
+            <button onClick={onOpenLogin} className="group lp-shine px-6 py-3 bg-white text-indigo-800 hover:-translate-y-0.5 font-extrabold text-sm rounded-xl shadow-xl shadow-black/20 transition-all flex items-center gap-2 cursor-pointer">
+              {t.cta.signIn} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="px-6 py-3 border border-white/40 hover:bg-white/10 font-bold text-sm rounded-xl transition-all flex items-center gap-2">
-              {t.cta.whatsapp} <ChevronRight className="w-4 h-4" />
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="group px-6 py-3 border border-white/40 hover:bg-white/15 hover:-translate-y-0.5 font-bold text-sm rounded-xl transition-all flex items-center gap-2">
+              {t.cta.whatsapp} <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </a>
           </div>
         </div>
