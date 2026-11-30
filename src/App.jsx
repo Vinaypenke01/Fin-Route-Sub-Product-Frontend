@@ -1171,6 +1171,8 @@ export default function App() {
             setViewMode('admin');
             window.location.hash = '#admin';
           }}
+          language={language}
+          onLanguageChange={handleLanguageChange}
         />
       </Suspense>
     );
