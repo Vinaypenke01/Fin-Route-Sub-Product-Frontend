@@ -104,36 +104,29 @@ function ContactForm({ c }) {
 
 /* ---------- small drawn illustrations (no images) ---------- */
 
+// The phone shows a real screenshot of the customer table (sample data) at
+// phone width: public/landing/ledger-phone.png (732 x 854, 2x).
 function PhoneLedger({ t }) {
-  const rows = [
-    ['రాము 1', '₹ 600', '₹ 9,600'],
-    ['సీత 2', '₹ 900', '₹ 13,500'],
-    ['లక్ష్మి 3', '—', '₹ 21,000'],
-    ['కృష్ణ 4', '₹ 1,250', '₹ 16,250'],
-  ];
   return (
-    <div className="relative mx-auto w-[260px] sm:w-[280px] rounded-[2.2rem] bg-slate-900 p-2.5 shadow-2xl shadow-indigo-900/30 ring-1 ring-slate-800">
-      <div className="rounded-[1.8rem] bg-white overflow-hidden">
-        <div className="flex items-center justify-between px-4 pt-3 pb-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+    <div className="relative mx-auto w-[270px] sm:w-[290px] rounded-[2.4rem] bg-slate-900 p-2.5 shadow-2xl shadow-indigo-900/30 ring-1 ring-slate-800">
+      <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-20 h-4 rounded-b-xl bg-slate-900 z-10" aria-hidden="true" />
+      <div className="rounded-[2rem] bg-slate-50 overflow-hidden">
+        <div className="flex items-center justify-between px-4 pt-5 pb-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
           <span className="text-[11px] font-bold">FinRoute Collect</span>
           <span className="text-[10px] font-semibold opacity-90">{t.phone.week}</span>
         </div>
-        <div className="px-3 py-2 text-[10px] font-bold text-indigo-700 bg-indigo-50 border-b border-indigo-100">📍 {t.phone.village}</div>
-        <div className="divide-y divide-slate-100">
-          <div className="grid grid-cols-3 px-3 py-1.5 text-[9px] font-bold uppercase text-slate-400">
-            <span />
-            <span className="text-right">{t.phone.paid}</span>
-            <span className="text-right">{t.phone.balance}</span>
-          </div>
-          {rows.map(([name, paid, bal], i) => (
-            <div key={name} className="grid grid-cols-3 items-center px-3 py-2 text-[11px] lp-row-in" style={{ '--d': `${700 + i * 350}ms` }}>
-              <span className="font-telugu font-semibold text-slate-800 truncate">{name}</span>
-              <span className={`text-right font-bold ${paid === '—' ? 'text-slate-300' : 'text-emerald-600'}`}>{paid}</span>
-              <span className="text-right font-semibold text-rose-600">{bal}</span>
-            </div>
-          ))}
+        <div className="p-1.5 lp-row-in" style={{ '--d': '600ms' }}>
+          <img
+            src="/landing/ledger-phone.png"
+            width="732"
+            height="854"
+            alt={t.phone.alt}
+            className="block w-full h-auto rounded-xl shadow-sm"
+            loading="eager"
+            decoding="async"
+          />
         </div>
-        <div className="m-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[10px] font-bold text-emerald-700 text-center lp-row-in" style={{ '--d': '2200ms' }}>
+        <div className="mx-2 mb-3 mt-0.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[10px] font-bold text-emerald-700 text-center lp-row-in" style={{ '--d': '1400ms' }}>
           {t.phone.saved}
         </div>
       </div>

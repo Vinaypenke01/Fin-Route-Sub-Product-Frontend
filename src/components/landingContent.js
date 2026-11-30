@@ -21,7 +21,7 @@ export const LANDING_TEXT = {
       { value: '30 + 12', label: 'daily + monthly backups' },
       { value: '2', label: 'languages: Telugu & English' },
     ],
-    phone: { week: 'Week 18', paid: 'Paid', balance: 'Balance', saved: 'All changes saved ✓', village: 'Kothapalli' },
+    phone: { week: 'Week 18', paid: 'Paid', balance: 'Balance', saved: 'All changes saved ✓', village: 'Kothapalli', alt: 'The FinRoute customer table on a phone: customers of Kothapalli village with their Week 18 payments' },
     sections: [
       {
         id: 'collect',
@@ -182,7 +182,7 @@ export const LANDING_TEXT = {
       { value: '30 + 12', label: 'రోజువారీ + నెలవారీ బ్యాకప్‌లు' },
       { value: '2', label: 'భాషలు: తెలుగు & ఇంగ్లీష్' },
     ],
-    phone: { week: 'వారం 18', paid: 'చెల్లించింది', balance: 'బాకీ', saved: 'అన్ని మార్పులు సేవ్ అయ్యాయి ✓', village: 'కొత్తపల్లి' },
+    phone: { week: 'వారం 18', paid: 'చెల్లించింది', balance: 'బాకీ', saved: 'అన్ని మార్పులు సేవ్ అయ్యాయి ✓', village: 'కొత్తపల్లి', alt: 'ఫోన్‌లో FinRoute కస్టమర్ పట్టిక: కొత్తపల్లి గ్రామ కస్టమర్లు, వారం 18 చెల్లింపులు' },
     sections: [
       {
         id: 'collect',
