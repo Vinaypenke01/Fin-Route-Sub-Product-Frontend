@@ -119,8 +119,11 @@ test('a second device is refused while the first is signed in', async ({ browser
 test('periods window opens (read-only check; never closes a period)', async ({ page }) => {
   try {
     await login(page);
+    // The Periods button appears once the ledger has loaded from the database
+    await expect(saveStatus(page)).toHaveText(/All changes saved/i, { timeout: 30_000 });
     const periodsButton = page.getByRole('button', { name: /^Periods$/ });
-    test.skip(!(await periodsButton.isVisible().catch(() => false)), 'Tenant update 006 is not applied on the test tenant');
+    const hasPeriods = await periodsButton.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true).catch(() => false);
+    test.skip(!hasPeriods, 'Tenant update 006 is not applied on the test tenant');
     await periodsButton.click();
     const dialog = page.getByRole('dialog', { name: 'Periods' });
     await expect(dialog.getByRole('button', { name: /Previous periods/ })).toBeVisible({ timeout: 15_000 });
