@@ -211,7 +211,7 @@ export default function SuperAdminPanel({ onBackToApp }) {
   const [healthLogsError, setHealthLogsError] = useState('');
   const loadHealthLogs = async () => {
     setIsLoadingHealthLogs(true);
-    const res = await fetchMasterDbHealthLogs(150);
+    const res = await fetchMasterDbHealthLogs(500);
     if (res.success) {
       setHealthLogs(res.logs || []);
       setHealthLogsError('');

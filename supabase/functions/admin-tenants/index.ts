@@ -1081,7 +1081,7 @@ serve(withCors(async (req: Request) => {
       // 12. GET HEALTH & KEEP-ALIVE LOGS
       // ------------------------------------------------------------------------
       case 'get_health_logs': {
-        const limit = Number(payload?.limit) || 100;
+        const limit = Math.min(Number(payload?.limit) || 100, 1000);
         const { data: logs, error: lErr } = await serviceClient
           .from('master_db_health_logs')
           .select('*')
