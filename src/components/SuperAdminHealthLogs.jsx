@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import ScheduledJobsCard from './ScheduledJobsCard';
+import { paginate, pageButtons } from '../utils/pagination';
 import {
   Activity,
   RefreshCw,
@@ -13,8 +15,12 @@ import {
   Clock,
   ExternalLink,
   ShieldCheck,
-  Radio
+  Radio,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
+
+const PAGE_SIZES = [10, 25, 50, 100];
 
 export default function SuperAdminHealthLogs({
   healthLogs = [],
@@ -24,10 +30,20 @@ export default function SuperAdminHealthLogs({
   handlePingAllDatabases,
   isPingingAll = false,
   pingReport = null,
-  tenantsCount = 0
+  tenantsCount = 0,
+  healthLogsError = ''
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'online' | 'issue' | 'master'
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  // Back to page 1 whenever the filter or search changes
+  const filterKey = `${statusFilter}|${searchQuery}`;
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey);
+    setPage(1);
+  }
 
   // Filter logs based on search and status
   const filteredLogs = useMemo(() => {
@@ -59,6 +75,7 @@ export default function SuperAdminHealthLogs({
       );
     });
   }, [healthLogs, statusFilter, searchQuery]);
+  const pageInfo = paginate(filteredLogs, page, pageSize);
 
   // Compute metrics from current logs
   const metrics = useMemo(() => {
@@ -83,6 +100,16 @@ export default function SuperAdminHealthLogs({
 
   return (
     <div className="space-y-6">
+      {/* 0. Did the GitHub jobs reach the server? */}
+      <ScheduledJobsCard />
+
+      {healthLogsError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2" role="alert" data-testid="health-logs-error">
+          <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span><strong>Health logs could not be loaded.</strong> {healthLogsError}</span>
+        </div>
+      )}
+
       {/* 1. KPI Health Deck */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Master DB Status */}
@@ -307,7 +334,8 @@ export default function SuperAdminHealthLogs({
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log, idx) => {
+                pageInfo.items.map((log, idxOnPage) => {
+                  const idx = pageInfo.startIndex + idxOnPage;
                   const isMaster = log.target_scope === 'master_db' || log.tenant_name === 'Master Database';
                   const isOnline = log.status === 'online';
                   const isSleeping = log.status === 'sleeping';
@@ -456,6 +484,68 @@ export default function SuperAdminHealthLogs({
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {!isLoadingHealthLogs && filteredLogs.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 bg-slate-50/60 text-xs" data-testid="health-logs-pagination">
+            <div className="flex items-center gap-3 text-slate-500">
+              <span>
+                Showing <strong className="text-slate-800">{pageInfo.from}–{pageInfo.to}</strong> of{' '}
+                <strong className="text-slate-800">{pageInfo.total}</strong> logs
+              </span>
+              <label className="flex items-center gap-1.5">
+                <span>Rows</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                  className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                  aria-label="Rows per page"
+                >
+                  {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <nav className="flex items-center gap-1" aria-label="Health logs pages">
+              <button
+                type="button"
+                onClick={() => setPage(pageInfo.page - 1)}
+                disabled={pageInfo.page <= 1}
+                className="p-1.5 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                aria-label="Previous page"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              {pageButtons(pageInfo.page, pageInfo.pages).map((p, i) => (
+                p === '…' ? (
+                  <span key={`gap-${i}`} className="px-1.5 text-slate-400">…</span>
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPage(p)}
+                    aria-current={p === pageInfo.page ? 'page' : undefined}
+                    className={`min-w-[28px] px-2 py-1 rounded-md border text-xs font-bold cursor-pointer ${
+                      p === pageInfo.page
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              ))}
+              <button
+                type="button"
+                onClick={() => setPage(pageInfo.page + 1)}
+                disabled={pageInfo.page >= pageInfo.pages}
+                className="p-1.5 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                aria-label="Next page"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </nav>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import KpiDeck from './components/KpiDeck';
@@ -6,6 +6,8 @@ import Toolbar from './components/Toolbar';
 import ToastContainer from './components/Toast';
 import LoadingScreen, { TableSkeleton } from './components/LoadingScreen';
 import ErrorBoundary from './components/ErrorBoundary';
+import WindowSlot from './components/WindowSlot';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, recalculateWeeksFromWeekOne } from './utils/formatters';
 import { customerAdjustmentTotal, attachAdjustmentTotals, getOpenWeeks, isWeekClosed, getPeriodDue } from './utils/periods';
 import { normalizeCustomers, getCustomerVillageName } from './utils/customerNormalization';
@@ -21,18 +23,18 @@ import { reportError } from './services/errorReporter';
 import { getDeviceSessionId } from './services/deviceSession';
 
 // Lazy-loaded components for optimal initial bundle and performance
-const LoginScreen = lazy(() => import('./components/LoginScreen'));
-const ArchiveTable = lazy(() => import('./components/ArchiveTable'));
+const LoginScreen = lazyWithRetry(() => import('./components/LoginScreen'));
+const ArchiveTable = lazyWithRetry(() => import('./components/ArchiveTable'));
 // Only needed after sign-in: kept out of the first download for the landing page
-const TrackerTable = lazy(() => import('./components/TrackerTable'));
-const AppModals = lazy(() => import('./components/AppModals'));
-const LandingPage = lazy(() => import('./components/LandingPage'));
-const SuperAdminPanel = lazy(() => import('./components/SuperAdminPanel'));
-const ChangeHistoryModal = lazy(() => import('./components/ChangeHistoryModal'));
-const ClosePeriodModal = lazy(() => import('./components/ClosePeriodModal'));
-const PeriodsModal = lazy(() => import('./components/PeriodsModal'));
-const ChangePasswordModal = lazy(() => import('./components/ChangePasswordModal'));
-const GuidedTour = lazy(() => import('./components/tour/GuidedTour'));
+const TrackerTable = lazyWithRetry(() => import('./components/TrackerTable'));
+const AppModals = lazyWithRetry(() => import('./components/AppModals'));
+const LandingPage = lazyWithRetry(() => import('./components/LandingPage'));
+const SuperAdminPanel = lazyWithRetry(() => import('./components/SuperAdminPanel'));
+const ChangeHistoryModal = lazyWithRetry(() => import('./components/ChangeHistoryModal'));
+const ClosePeriodModal = lazyWithRetry(() => import('./components/ClosePeriodModal'));
+const PeriodsModal = lazyWithRetry(() => import('./components/PeriodsModal'));
+const ChangePasswordModal = lazyWithRetry(() => import('./components/ChangePasswordModal'));
+const GuidedTour = lazyWithRetry(() => import('./components/tour/GuidedTour'));
 
 import {
   SESSION_AUTH_KEY,
@@ -280,6 +282,18 @@ export default function App() {
   const [tourUi, setTourUi] = useState(null);
   const activeTabRef = useRef(activeTab);
   useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+  // While online and idle after signing in, fetch the code of the windows
+  // (History, Periods, guide...) so they also open later without signal.
+  useEffect(() => {
+    if (!auth?.email) return undefined;
+    if (typeof navigator !== 'undefined' && (navigator.onLine === false || navigator.connection?.saveData)) return undefined;
+    const run = () => [ArchiveTable, ChangeHistoryModal, PeriodsModal, ClosePeriodModal, ChangePasswordModal, GuidedTour].forEach(c => c.preload?.());
+    const idle = typeof window.requestIdleCallback === 'function'
+      ? window.requestIdleCallback(run, { timeout: 8000 })
+      : window.setTimeout(run, 4000);
+    return () => (typeof window.cancelIdleCallback === 'function' ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
+  }, [auth?.email]);
+
   // Offer the tour once per user on this device, a moment after signing in.
   useEffect(() => {
     if (!auth?.email || getTourProgress(auth.email).welcomed) return undefined;
@@ -1292,6 +1306,7 @@ export default function App() {
             weeklyReconciliation={weeklyReconciliation}
             reconciliationComputed={visibleReconciliation}
             hasClosedPeriods={hasClosedPeriods}
+            isLoadingLedger={Boolean(cloudStatus.isSyncing) && customers.length === 0}
             archive={archive}
             onUpdateCustomerField={handleUpdateCustomerField}
             onUpdatePayment={handleUpdatePayment}
@@ -1316,7 +1331,7 @@ export default function App() {
       </ErrorBoundary>
 
       {/* 5. Modals & Dialogs */}
-      <Suspense fallback={null}>
+      <WindowSlot fallback={null} onClose={() => { setIsAddCustomerOpen(false); setIsAddVillageOpen(false); setIsAddWeekOpen(false); setIsArchiveOpen(false); setIsRenewModalOpen(false); setIsDeleteCustomerOpen(false); setConfirmDialog({ isOpen: false }); }}>
       <AppModals
         isAddCustomerOpen={isAddCustomerOpen}
         setIsAddCustomerOpen={setIsAddCustomerOpen}
@@ -1347,10 +1362,10 @@ export default function App() {
         customers={customers}
         handleConfirmDeleteCustomer={handleConfirmDeleteCustomer}
       />
-      </Suspense>
+      </WindowSlot>
 
       {isPeriodsOpen && (
-        <Suspense fallback={null}>
+        <WindowSlot onClose={() => setIsPeriodsOpen(false)}>
           <PeriodsModal
             isOpen={isPeriodsOpen}
             onClose={() => setIsPeriodsOpen(false)}
@@ -1364,11 +1379,11 @@ export default function App() {
             onDeleteAdjustment={handleDeleteAdjustment}
             userEmail={auth?.email || ''}
           />
-        </Suspense>
+        </WindowSlot>
       )}
 
       {isClosePeriodOpen && (
-        <Suspense fallback={null}>
+        <WindowSlot onClose={() => setIsClosePeriodOpen(false)}>
           <ClosePeriodModal
             isOpen={isClosePeriodOpen}
             onClose={() => setIsClosePeriodOpen(false)}
@@ -1385,11 +1400,11 @@ export default function App() {
             pendingCount={outbox.pendingCount + outbox.failedCount}
             tenant={{ email: auth?.email, businessName: auth?.businessName, clientName: auth?.clientName }}
           />
-        </Suspense>
+        </WindowSlot>
       )}
 
       {isHistoryOpen && (
-        <Suspense fallback={null}>
+        <WindowSlot onClose={() => setIsHistoryOpen(false)}>
           <ChangeHistoryModal
             isOpen={isHistoryOpen}
             onClose={() => setIsHistoryOpen(false)}
@@ -1397,11 +1412,11 @@ export default function App() {
             customers={customers}
             weeks={weeks}
           />
-        </Suspense>
+        </WindowSlot>
       )}
 
       {(isPasswordOpen || auth?.mustChangePassword) && (
-        <Suspense fallback={null}>
+        <WindowSlot onClose={() => setIsPasswordOpen(false)}>
           <ChangePasswordModal
             email={auth?.email}
             forced={Boolean(auth?.mustChangePassword)}
@@ -1423,12 +1438,12 @@ export default function App() {
               addToast('Password changed. Use the new password next time you sign in.', 'success');
             }}
           />
-        </Suspense>
+        </WindowSlot>
       )}
 
       {/* Guided tour: only loaded when shown */}
       {tourUi && (
-        <Suspense fallback={null}>
+        <WindowSlot onClose={() => setTourUi(null)}>
           <GuidedTour
             key={tourUi.mode}
             mode={tourUi.mode}
@@ -1451,7 +1466,7 @@ export default function App() {
               },
             }}
           />
-        </Suspense>
+        </WindowSlot>
       )}
 
       {/* 6. FinRoute Sub-Product Footer */}
