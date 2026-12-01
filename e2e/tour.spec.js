@@ -61,7 +61,7 @@ test('full tour: every step shows, nothing is sent or changed, app restored @pho
 
   // Steps that need the tenant database (History, Periods, My data) are skipped here.
   expect(titles.length).toBeGreaterThan(30);
-  for (const t of ['Welcome to FinRoute Collect', 'Entering a payment', 'The new customer form', 'Net cash in hand', 'The archive', 'Sign out']) {
+  for (const t of ['Welcome to FinRoute Collect', 'Add Village Row', 'Delete Week', 'Download PDF', 'Export CSV', 'Logout', 'Entering a payment', 'The new customer form', 'Net cash in hand', 'The archive', 'Sign out']) {
     expect(titles).toContain(t);
   }
   expect(writes.filter(w => !w.startsWith('GET'))).toEqual([]);
