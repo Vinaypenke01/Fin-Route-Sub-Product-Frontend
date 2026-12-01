@@ -26,7 +26,7 @@ const PAD = 6;
 const UI = {
   en: {
     welcomeTitle: 'New here?',
-    welcomeText: 'Take a 4-minute tour of the basics. It only shows you around: nothing is changed.',
+    welcomeText: 'Take a 5-minute tour of the basics. It only shows you around: nothing is changed.',
     start: 'Start tour',
     notNow: 'Not now',
     guide: 'Guide',
@@ -44,7 +44,7 @@ const UI = {
   },
   te: {
     welcomeTitle: 'కొత్తగా వచ్చారా?',
-    welcomeText: 'ముఖ్యమైన విషయాల 4 నిమిషాల గైడ్ చూడండి. ఇది చూపిస్తుంది మాత్రమే: ఏదీ మారదు.',
+    welcomeText: 'ముఖ్యమైన విషయాల 5 నిమిషాల గైడ్ చూడండి. ఇది చూపిస్తుంది మాత్రమే: ఏదీ మారదు.',
     start: 'గైడ్ మొదలుపెట్టండి',
     notNow: 'ఇప్పుడు కాదు',
     guide: 'గైడ్',

@@ -17,7 +17,7 @@ const LEDGER_PICTURE = '/landing/ledger-phone.png';
 export const TOUR_CHAPTERS = [
   {
     id: 'welcome',
-    minutes: 1,
+    minutes: 2,
     title: { en: 'Welcome and the top bar', te: 'స్వాగతం మరియు పై బార్' },
     steps: [
       {
@@ -58,6 +58,103 @@ export const TOUR_CHAPTERS = [
         text: {
           en: 'Open this guide again from here, and pick any chapter you want to see.',
           te: 'ఈ గైడ్‌ను మళ్ళీ ఇక్కడి నుండి తెరవండి, మీకు కావలసిన అధ్యాయం ఎంచుకోండి.',
+        },
+      },
+      // The top buttons, left to right: one line each (each chapter goes deeper)
+      {
+        target: 'add-customer',
+        title: { en: 'Add Customer', te: 'కస్టమర్‌ను జోడించండి' },
+        text: {
+          en: 'Register a new customer loan.',
+          te: 'కొత్త కస్టమర్ లోన్ నమోదు చేయండి.',
+        },
+      },
+      {
+        target: 'add-village',
+        title: { en: 'Add Village Row', te: 'గ్రామం వరుస జోడించండి' },
+        text: {
+          en: 'Add a village heading to group customers by place.',
+          te: 'కస్టమర్లను ప్రాంతాల వారీగా ఉంచడానికి గ్రామం శీర్షిక జోడించండి.',
+        },
+      },
+      {
+        target: 'add-week',
+        title: { en: 'Add Week', te: 'వారం జోడించండి' },
+        text: {
+          en: 'Add the next Sunday as a new column.',
+          te: 'తదుపరి ఆదివారాన్ని కొత్త కాలమ్‌గా జోడించండి.',
+        },
+      },
+      {
+        target: 'delete-week',
+        title: { en: 'Delete Week', te: 'వారం తొలగించండి' },
+        text: {
+          en: 'Remove the newest week column. It always asks you first.',
+          te: 'కొత్త వారం కాలమ్‌ను తొలగించండి. ముందు ఎప్పుడూ అడుగుతుంది.',
+        },
+      },
+      {
+        target: 'archive-renew',
+        title: { en: 'Archive & Renew', te: 'ఆర్కైవ్ & పునరుద్ధరణ' },
+        text: {
+          en: 'Move finished loans to the archive and start new loan cycles.',
+          te: 'పూర్తైన లోన్లను ఆర్కైవ్‌కు జరిపి, కొత్త లోన్ చక్రాలు మొదలుపెట్టండి.',
+        },
+      },
+      {
+        target: 'history',
+        title: { en: 'History', te: 'చరిత్ర' },
+        text: {
+          en: 'See who changed what, and when.',
+          te: 'ఎవరు ఏం మార్చారో, ఎప్పుడో చూడండి.',
+        },
+      },
+      {
+        target: 'periods',
+        title: { en: 'Periods', te: 'కాలాలు' },
+        text: {
+          en: 'Reports of previous 4-month periods, the cash book, corrections, and closing the current period.',
+          te: 'మునుపటి 4 నెలల కాలాల నివేదికలు, నగదు పుస్తకం, సవరణలు, ప్రస్తుత కాలాన్ని మూసివేయడం.',
+        },
+      },
+      {
+        target: 'backup',
+        title: { en: 'My data', te: 'నా డేటా' },
+        text: {
+          en: 'Download a complete copy of your ledger to keep safe.',
+          te: 'మీ లెడ్జర్ పూర్తి కాపీని డౌన్‌లోడ్ చేసి భద్రంగా ఉంచుకోండి.',
+        },
+      },
+      {
+        target: 'password',
+        title: { en: 'Password', te: 'పాస్‌వర్డ్' },
+        text: {
+          en: 'Change your sign-in password.',
+          te: 'మీ సైన్-ఇన్ పాస్‌వర్డ్ మార్చండి.',
+        },
+      },
+      {
+        target: 'pdf',
+        title: { en: 'Download PDF', te: 'PDF డౌన్‌లోడ్' },
+        text: {
+          en: 'A printable report of the open period, with the cash settlement.',
+          te: 'తెరిచి ఉన్న కాలం యొక్క ప్రింట్ చేయదగిన నివేదిక, నగదు లెక్కతో సహా.',
+        },
+      },
+      {
+        target: 'csv',
+        title: { en: 'Export CSV', te: 'CSV ఎగుమతి' },
+        text: {
+          en: 'The same ledger as a spreadsheet file that opens in Excel.',
+          te: 'అదే లెడ్జర్, Excel లో తెరుచుకునే స్ప్రెడ్‌షీట్ ఫైల్‌గా.',
+        },
+      },
+      {
+        target: 'logout',
+        title: { en: 'Logout', te: 'లాగౌట్' },
+        text: {
+          en: 'Sign out when you finish. Each chapter of the guide explains these buttons in more detail.',
+          te: 'పని అయ్యాక సైన్ అవుట్ చేయండి. గైడ్‌లోని ప్రతి అధ్యాయం ఈ బటన్లను మరింత వివరంగా చెబుతుంది.',
         },
       },
     ],
@@ -399,10 +496,18 @@ export const TOUR_CHAPTERS = [
       },
       {
         target: 'pdf',
-        title: { en: 'PDF and Excel', te: 'PDF మరియు Excel' },
+        title: { en: 'PDF report', te: 'PDF నివేదిక' },
         text: {
-          en: 'Download the open period as a PDF report or as an Excel file.',
-          te: 'తెరిచి ఉన్న కాలాన్ని PDF నివేదికగా లేదా Excel ఫైల్‌గా డౌన్‌లోడ్ చేయండి.',
+          en: 'Download the open period as a PDF report: every customer, every week, and the cash settlement, ready to print or share.',
+          te: 'తెరిచి ఉన్న కాలాన్ని PDF నివేదికగా డౌన్‌లోడ్ చేయండి: ప్రతి కస్టమర్, ప్రతి వారం, నగదు లెక్క, ప్రింట్ చేయడానికి లేదా పంపడానికి సిద్ధంగా.',
+        },
+      },
+      {
+        target: 'csv',
+        title: { en: 'Excel file (CSV)', te: 'Excel ఫైల్ (CSV)' },
+        text: {
+          en: 'Download the same ledger as a spreadsheet. It opens in Excel or Google Sheets, with Telugu names shown correctly.',
+          te: 'అదే లెడ్జర్‌ను స్ప్రెడ్‌షీట్‌గా డౌన్‌లోడ్ చేయండి. ఇది Excel లేదా Google Sheets లో తెరుచుకుంటుంది, తెలుగు పేర్లు సరిగ్గా కనిపిస్తాయి.',
         },
       },
       {
