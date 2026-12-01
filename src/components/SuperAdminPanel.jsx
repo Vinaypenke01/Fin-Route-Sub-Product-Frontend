@@ -66,6 +66,7 @@ import ClientErrorsPanel from './ClientErrorsPanel';
 
 // Loaded only when the admin opens the Setup Guide tab
 const TenantSetupGuide = lazy(() => import('./TenantSetupGuide'));
+const SuperAdminAnalytics = lazy(() => import('./SuperAdminAnalytics'));
 import SuperAdminHealthLogs from './SuperAdminHealthLogs';
 
 const masterUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MASTER_SUPABASE_URL) || '';
@@ -836,6 +837,19 @@ export default function SuperAdminPanel({ onBackToApp }) {
             </button>
 
             <button
+              onClick={() => setActiveAdminTab('analytics')}
+              data-testid="admin-analytics-tab"
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+                activeAdminTab === 'analytics'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <TrendingUp className="w-4 h-4" />
+              <span>Analytics</span>
+            </button>
+
+            <button
               onClick={() => setActiveAdminTab('guide')}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
                 activeAdminTab === 'guide'
@@ -1174,6 +1188,10 @@ export default function SuperAdminPanel({ onBackToApp }) {
           </div>
         </div>
       </>
+    ) : activeAdminTab === 'analytics' ? (
+      <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading analytics...</div>}>
+        <SuperAdminAnalytics />
+      </Suspense>
     ) : activeAdminTab === 'guide' ? (
       <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading setup guide...</div>}>
         <TenantSetupGuide

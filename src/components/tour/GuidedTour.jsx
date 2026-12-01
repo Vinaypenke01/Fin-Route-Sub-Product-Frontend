@@ -18,6 +18,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Compass, PlayCircle, X } fr
 import { TOUR_CHAPTERS, stepsFor, tourText } from './tourSteps';
 import { getTourProgress, markChaptersDone, markTourWelcomed } from './tourProgress';
 import { findTourTarget } from './tourDom';
+import { trackEvent } from '../../services/siteAnalytics';
 
 const Z = 200; // above every app window (they use up to z-[65])
 const BASICS = ['welcome', 'ledger'];
@@ -427,7 +428,7 @@ export default function GuidedTour({ mode: initialMode, chapters: initialChapter
   const [chapters, setChapters] = useState(initialChapters || BASICS);
   const [progress, setProgress] = useState(() => getTourProgress(userKey));
 
-  const run = ids => { setChapters(ids); setMode('run'); };
+  const run = ids => { setChapters(ids); setMode('run'); trackEvent('tour_start', 'app'); };
 
   if (mode === 'welcome') {
     return (
@@ -451,6 +452,7 @@ export default function GuidedTour({ mode: initialMode, chapters: initialChapter
       onEnd={finished => {
         if (finished) {
           markChaptersDone(userKey, chapters);
+          chapters.forEach(() => trackEvent('tour_chapter_done', 'app'));
           setProgress(getTourProgress(userKey));
         }
         onClose();

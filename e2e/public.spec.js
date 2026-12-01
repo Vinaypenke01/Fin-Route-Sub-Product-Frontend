@@ -50,3 +50,30 @@ test('landing page switches to Telugu and back', async ({ page }) => {
   await page.getByRole('button', { name: 'EN' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('The Sunday collection ledger');
 });
+
+// The website counter. Needs a build with the master project settings (the
+// live or preview site), so it only runs when E2E_BASE_URL is set. The request
+// is answered here, so test runs never add to the real numbers.
+test('website counter: one visit per tab, contact press counted, nothing else sent', async ({ page }) => {
+  test.skip(!process.env.E2E_BASE_URL, 'Local builds have no master project settings, so counting is off');
+  const events = [];
+  await page.route('**/functions/v1/track', route => {
+    events.push(JSON.parse(route.request().postData() || '{}'));
+    return route.fulfill({ status: 204 });
+  });
+  await page.addInitScript(() => localStorage.setItem('finroute_track_test', '1'));
+  await page.goto('/?src=poster');
+  await expect.poll(() => events.filter(e => e.event === 'visit').length).toBe(1);
+  expect(events[0]).toMatchObject({ event: 'visit', page: 'landing', source: 'poster' });
+  expect(Object.keys(events[0]).sort()).toEqual(['device', 'event', 'lang', 'page', 'source']); // no ids, no personal data
+
+  await page.reload();
+  await page.waitForTimeout(1500);
+  expect(events.filter(e => e.event === 'visit')).toHaveLength(1); // same tab: counted once
+
+  page.context().on('page', p => p.close().catch(() => {})); // the WhatsApp window
+  await page.locator('#contact-name').fill('Test visitor');
+  await page.getByRole('button', { name: /Send on WhatsApp/ }).click();
+  await expect.poll(() => events.filter(e => e.event === 'contact_whatsapp').length).toBe(1);
+  expect(JSON.stringify(events)).not.toContain('Test visitor');
+});

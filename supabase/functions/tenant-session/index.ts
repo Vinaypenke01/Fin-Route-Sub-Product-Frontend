@@ -109,6 +109,10 @@ serve(withCors(async (req: Request) => {
       // Row gone (ended by admin / logged out) or taken over by another device
       return jsonResponse({ success: true, active: false, reason: 'ended' });
     }
+    // Analytics: one heartbeat = one minute with the app open (a count only)
+    try {
+      await serviceClient.rpc('finroute_track_tenant_activity', { p_tenant_id: tenant.id, p_kind: 'heartbeat' });
+    } catch { /* analytics is optional */ }
     return jsonResponse({ success: true, active: true });
   } catch (err: unknown) {
     console.error('tenant-session exception:', err);

@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LANDING_TEXT } from './landingContent';
+import { trackEvent } from '../services/siteAnalytics';
 
 const WHATSAPP_NUMBER = '918978388567';
 const WHATSAPP = `https://wa.me/${WHATSAPP_NUMBER}?text=Hello!%20I%20am%20interested%20in%20FinRoute%20Collect%20for%20our%20collection%20routes.`;
@@ -55,6 +56,7 @@ function ContactForm({ c }) {
       return;
     }
     setError('');
+    trackEvent('contact_whatsapp', 'landing');
     window.open(buildContactMessage(c, form), '_blank', 'noopener,noreferrer');
   };
 
@@ -262,6 +264,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   const runIcons = [Wrench, Activity, Eye];
   const rootRef = React.useRef(null);
+  React.useEffect(() => { trackEvent('visit', 'landing', { once: true }); }, []);
   const [scrolled, setScrolled] = React.useState(false);
   const highlights = t.sections.flatMap(s => s.items.map(([title]) => title));
 
@@ -550,7 +553,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
           <div data-reveal="up">
             <p className="text-xs font-extrabold uppercase tracking-widest text-slate-500">{t.faq.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.faq.title}</h2>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800">
+            <a href={WHATSAPP} onClick={() => trackEvent('contact_whatsapp', 'landing')} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800">
               {t.cta.whatsapp} <ChevronRight className="w-4 h-4" />
             </a>
           </div>
@@ -602,7 +605,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             <button onClick={onOpenLogin} className="group lp-shine px-6 py-3 bg-white text-indigo-800 hover:-translate-y-0.5 font-extrabold text-sm rounded-xl shadow-xl shadow-black/20 transition-all flex items-center gap-2 cursor-pointer">
               {t.cta.signIn} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="group px-6 py-3 border border-white/40 hover:bg-white/15 hover:-translate-y-0.5 font-bold text-sm rounded-xl transition-all flex items-center gap-2">
+            <a href={WHATSAPP} onClick={() => trackEvent('contact_whatsapp', 'landing')} target="_blank" rel="noopener noreferrer" className="group px-6 py-3 border border-white/40 hover:bg-white/15 hover:-translate-y-0.5 font-bold text-sm rounded-xl transition-all flex items-center gap-2">
               {t.cta.whatsapp} <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </a>
           </div>

@@ -16,6 +16,7 @@ import { getTenantClient } from './services/tenantDatabaseService';
 import { useOutbox } from './hooks/useOutbox';
 import SyncStatusBar from './components/SyncStatusBar';
 import { getTourProgress } from './components/tour/tourProgress';
+import { trackEvent } from './services/siteAnalytics';
 import { reportError } from './services/errorReporter';
 import { getDeviceSessionId } from './services/deviceSession';
 
@@ -478,6 +479,7 @@ export default function App() {
       localStorage.removeItem(SESSION_AUTH_KEY);
     }
     setAuth(sessionObj);
+    trackEvent('signin_ok', 'app');
     setViewMode('app');
     window.location.hash = '#tracker';
 

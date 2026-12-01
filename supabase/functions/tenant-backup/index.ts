@@ -26,6 +26,8 @@ import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
 } from '../_shared/backup.ts';
+// @ts-ignore: TS extension import in Deno
+import { tenantMetricsFromTables, indiaDay } from '../_shared/analytics.ts';
 
 declare const Deno: any;
 
@@ -123,6 +125,23 @@ serve(withCors(async (req: Request) => {
 
         await record({ status: 'success', file_path: path, size_bytes: payload.length, row_counts: { ...rowCounts, period_files_copied: periodFilesCopied } });
 
+        // Analytics: tonight's counts for this business (no amounts leave here)
+        try {
+          let dbSize: number | null = null;
+          try {
+            const { data: size } = await tenantClient.rpc('finroute_database_size');
+            dbSize = size === null || size === undefined ? null : Number(size);
+          } catch { /* older tenant without update 004 */ }
+          await serviceClient.from('master_tenant_metrics_daily').upsert({
+            tenant_id: t.id,
+            day: indiaDay(now),
+            ...tenantMetricsFromTables(tables as Record<string, Record<string, unknown>[]>, indiaDay(now)),
+            db_size_bytes: dbSize,
+          }, { onConflict: 'tenant_id,day' });
+        } catch (e) {
+          console.error('analytics metrics error:', (e as Error)?.message || e);
+        }
+
         // Retention for this tenant's folder
         const { data: files } = await serviceClient.storage.from(BACKUP_BUCKET).list(t.id, { limit: 1000 });
         const toDelete = selectBackupsToDelete((files || []).map((f: { name: string }) => f.name), now);
@@ -132,6 +151,11 @@ serve(withCors(async (req: Request) => {
       } catch (e) {
         await record({ status: 'failed', error: String((e as Error)?.message || e).slice(0, 500) });
       }
+    }
+
+    // Analytics older than 2 years is removed once per nightly run
+    if (!onlyTenant) {
+      try { await serviceClient.rpc('finroute_analytics_cleanup'); } catch { /* optional */ }
     }
 
     const failed = results.filter(r => r.status === 'failed').length;

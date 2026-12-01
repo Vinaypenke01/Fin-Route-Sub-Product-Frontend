@@ -87,6 +87,11 @@ serve(withCors(async (req: Request) => {
         console.error('master_active_sessions upsert error:', uErr);
         return errorResponse('Authentication service error.', 500);
       }
+      // Analytics: one more sign-in today for this business (a count only;
+      // a failure here never affects signing in)
+      try {
+        await serviceClient.rpc('finroute_track_tenant_activity', { p_tenant_id: tenantId, p_kind: 'sign_in' });
+      } catch { /* analytics is optional */ }
     }
 
     const profile = {
