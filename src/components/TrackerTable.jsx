@@ -397,6 +397,8 @@ export default function TrackerTable({
   // Ledger periods: when earlier periods are closed, the table shows only the
   // open period; week dates are then fixed (they follow the closed weeks).
   hasClosedPeriods = false,
+  // First load on a device with nothing saved yet: say so instead of "no records"
+  isLoadingLedger = false,
   language = 'en'
 }) {
   const mainScrollRef = useRef(null);
@@ -523,6 +525,13 @@ export default function TrackerTable({
                   colSpan={weeks.length + 11}
                   className="py-12 px-4 text-center bg-slate-50/60 border-b border-[#CBD5E1]"
                 >
+                  {isLoadingLedger ? (
+                  <div className="flex flex-col items-center justify-center gap-2 text-slate-500 py-3" role="status" data-testid="ledger-loading">
+                    <span className="w-6 h-6 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" aria-hidden="true" />
+                    <p className="text-sm font-semibold text-slate-700">Loading your ledger…</p>
+                    <p className="text-xs text-slate-400 font-telugu">మీ లెడ్జర్ లోడ్ అవుతోంది…</p>
+                  </div>
+                  ) : (
                   <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500 py-3">
                     <p className="text-sm font-semibold text-slate-700">
                       No customer loan records found in this sheet.
@@ -531,6 +540,7 @@ export default function TrackerTable({
                       ఈ షీట్‌లో ఇంకా కస్టమర్ రికార్డులు లేవు. పైన ఉన్న "Add Customer" లేదా "Add Village Row" బటన్ ద్వారా రికార్డులను జోడించండి.
                     </p>
                   </div>
+                  )}
                 </td>
               </tr>
             ) : (

@@ -1,4 +1,6 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import ErrorBoundary from './ErrorBoundary';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   Shield,
   Plus,
@@ -65,8 +67,8 @@ import ActiveSessionInfo from './ActiveSessionInfo';
 import ClientErrorsPanel from './ClientErrorsPanel';
 
 // Loaded only when the admin opens the Setup Guide tab
-const TenantSetupGuide = lazy(() => import('./TenantSetupGuide'));
-const SuperAdminAnalytics = lazy(() => import('./SuperAdminAnalytics'));
+const TenantSetupGuide = lazyWithRetry(() => import('./TenantSetupGuide'));
+const SuperAdminAnalytics = lazyWithRetry(() => import('./SuperAdminAnalytics'));
 import SuperAdminHealthLogs from './SuperAdminHealthLogs';
 
 const masterUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MASTER_SUPABASE_URL) || '';
@@ -84,6 +86,8 @@ export default function SuperAdminPanel({ onBackToApp }) {
   const [tenants, setTenants] = useState([]);
   const [tenantVersions, setTenantVersions] = useState({});
   const [isFetchingTenants, setIsFetchingTenants] = useState(false);
+  const [hasLoadedTenants, setHasLoadedTenants] = useState(false);
+  const [tenantsError, setTenantsError] = useState('');
   const [isPingingAll, setIsPingingAll] = useState(false);
   const [pingReport, setPingReport] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -202,7 +206,11 @@ export default function SuperAdminPanel({ onBackToApp }) {
     const res = await getTenantsList();
     if (res.success) {
       setTenants(res.data);
+      setTenantsError('');
+    } else {
+      setTenantsError(res.message || res.error || 'Could not load the tenants.');
     }
+    setHasLoadedTenants(true);
     setIsFetchingTenants(false);
     // Database versions are checked server-side per tenant; load them after the list
     fetchTenantVersions().then(setTenantVersions).catch(() => {});
@@ -1026,8 +1034,18 @@ export default function SuperAdminPanel({ onBackToApp }) {
               <tbody className="divide-y divide-slate-100">
                 {filteredTenants.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-4 py-8 text-center text-slate-400">
-                      No tenants found matching your query.
+                    <td colSpan="7" className="px-4 py-8 text-center text-slate-400" data-testid="tenants-empty">
+                      {tenantsError ? (
+                        <span className="text-rose-700 font-semibold" role="alert">Could not load the tenants: {tenantsError}</span>
+                      ) : (isFetchingTenants || !hasLoadedTenants) ? (
+                        <span className="inline-flex items-center gap-2 text-slate-500" role="status">
+                          <RefreshCw className="w-4 h-4 animate-spin text-blue-600" /> Loading tenants…
+                        </span>
+                      ) : tenants.length === 0 ? (
+                        'No tenants yet. Use "Add Tenant" to register the first business.'
+                      ) : (
+                        'No tenants found matching your query.'
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -1193,18 +1211,22 @@ export default function SuperAdminPanel({ onBackToApp }) {
         </div>
       </>
     ) : activeAdminTab === 'analytics' ? (
-      <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading analytics...</div>}>
-        <SuperAdminAnalytics />
-      </Suspense>
+      <ErrorBoundary variant="section" key="analytics">
+        <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading analytics...</div>}>
+          <SuperAdminAnalytics />
+        </Suspense>
+      </ErrorBoundary>
     ) : activeAdminTab === 'guide' ? (
-      <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading setup guide...</div>}>
-        <TenantSetupGuide
-          onOpenAddTenant={() => {
-            setActiveAdminTab('tenants');
-            setIsAddTenantModalOpen(true);
-          }}
-        />
-      </Suspense>
+      <ErrorBoundary variant="section" key="guide">
+        <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading setup guide...</div>}>
+          <TenantSetupGuide
+            onOpenAddTenant={() => {
+              setActiveAdminTab('tenants');
+              setIsAddTenantModalOpen(true);
+            }}
+          />
+        </Suspense>
+      </ErrorBoundary>
     ) : activeAdminTab === 'logs' ? (
       /* Keep-Alive & Database Health Logs Section */
       <>

@@ -1,1 +1,4 @@
+# Missing build files (an old release asking for old file names) get a real 404,
+# so the app can notice and reload instead of receiving the page HTML.
+/assets/*    /404    404
 /*    /index.html   200

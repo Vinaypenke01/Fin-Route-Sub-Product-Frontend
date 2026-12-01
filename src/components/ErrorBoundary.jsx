@@ -31,6 +31,35 @@ export default class ErrorBoundary extends React.Component {
 
     const message = String(error?.message || error || 'Unknown error').slice(0, 300);
 
+    // A window (History, Periods, the guide...) that could not open: a small
+    // card over the page; the ledger underneath keeps working.
+    if (this.props.variant === 'window') {
+      const close = () => {
+        this.setState({ error: null });
+        this.props.onClose?.();
+      };
+      return (
+        <div className="fixed inset-0 z-[90] bg-slate-900/40 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="window-error-title" data-testid="window-error">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5">
+            <h2 id="window-error-title" className="text-sm font-extrabold text-slate-900">
+              {error?.offline ? 'No internet connection' : 'This window could not open'}
+            </h2>
+            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{message}</p>
+            <div className="flex gap-2 mt-4 justify-end">
+              <button type="button" onClick={close} autoFocus className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                Close
+              </button>
+              {!error?.offline && (
+                <button type="button" onClick={() => window.location.reload()} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                  Reload page
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (this.props.variant === 'section') {
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-6" role="alert">
