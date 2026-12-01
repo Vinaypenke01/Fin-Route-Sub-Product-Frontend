@@ -67,7 +67,7 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[90vh]">
+      <div data-tour="history-window" className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center">

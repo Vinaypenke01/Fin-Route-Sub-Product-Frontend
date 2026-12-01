@@ -288,7 +288,7 @@ function TableHeaderRows({ weeks, onUpdateWeekOneDate, hasClosedPeriods = false,
           rowSpan={2}
           className="sticky top-0 left-0 sm:left-[50px] z-40 bg-[#F1F5F9] border-b-2 border-r-2 border-[#CBD5E1] px-3 py-2.5 text-left w-[175px] sm:w-[220px] min-w-[175px] sm:min-w-[220px] font-bold text-[#0F172A] sticky-shadow"
         >
-          {t('table.name', language)}
+          <span data-tour={isFloating ? undefined : 'col-name'}>{t('table.name', language)}</span>
         </th>
 
         {/* Customer ID in front of Amount Disbursed */}
@@ -296,19 +296,20 @@ function TableHeaderRows({ weeks, onUpdateWeekOneDate, hasClosedPeriods = false,
           rowSpan={2}
           className="sticky top-0 z-20 bg-[#F1F5F9] border-b-2 border-r border-[#CBD5E1] px-3 py-2.5 text-left w-[95px] min-w-[95px] font-bold text-[#0F172A]"
         >
-          {t('table.id', language)}
+          <span data-tour={isFloating ? undefined : 'col-id'}>{t('table.id', language)}</span>
         </th>
 
         <th
           rowSpan={2}
           className="sticky top-0 z-20 bg-[#F1F5F9] border-b-2 border-r border-[#CBD5E1] px-3 py-2.5 text-right w-[125px] min-w-[125px] font-bold text-[#0F172A]"
         >
-          {t('kpis.totalPayable', language)} (₹)
+          <span data-tour={isFloating ? undefined : 'col-payable'}>{t('kpis.totalPayable', language)} (₹)</span>
         </th>
 
-        {weeks.map(w => (
+        {weeks.map((w, i) => (
           <th
             key={w.id}
+            data-tour={!isFloating && i === 0 ? 'col-week' : undefined}
             className="sticky top-0 z-20 bg-[#F1F5F9] border-b-2 border-r border-[#CBD5E1] px-3 py-2 text-right w-[115px] min-w-[115px] font-bold text-[#0F172A]"
           >
             {w.label}
@@ -365,7 +366,7 @@ function TableHeaderRows({ weeks, onUpdateWeekOneDate, hasClosedPeriods = false,
             </th>
           );
         })}
-        <th className="sticky top-[38px] z-20 bg-emerald-50/70 text-[#166534] border-b-2 border-r border-[#CBD5E1] px-3 py-1.5 text-right w-[105px] min-w-[105px] font-bold">
+        <th data-tour={isFloating ? undefined : 'col-summary'} className="sticky top-[38px] z-20 bg-emerald-50/70 text-[#166534] border-b-2 border-r border-[#CBD5E1] px-3 py-1.5 text-right w-[105px] min-w-[105px] font-bold">
           {t('table.paid', language)}
         </th>
         <th className="sticky top-[38px] z-20 bg-red-50/70 text-[#991B1B] border-b-2 border-r border-[#CBD5E1] px-3 py-1.5 text-right w-[105px] min-w-[105px] font-bold">
@@ -536,7 +537,7 @@ export default function TrackerTable({
               customers.map((cust, index) => {
               if (cust.isVillageDivider) {
                 return (
-                  <tr key={cust._rowId || `divider-${index}`} className="bg-[#EEF2FF] border-t-2 border-b border-[#C7D2FE] font-bold">
+                  <tr key={cust._rowId || `divider-${index}`} data-tour="village-row" className="bg-[#EEF2FF] border-t-2 border-b border-[#C7D2FE] font-bold">
                     {/* Village Icon in # column */}
                     <td className="sticky left-0 z-10 bg-[#EEF2FF] border-r border-[#C7D2FE] px-2 py-1.5 text-center text-base hidden sm:table-cell select-none">
                       🏡
@@ -565,6 +566,7 @@ export default function TrackerTable({
                           <button
                             type="button"
                             onClick={() => onOpenAddCustomerUnderVillage(cust._rowId, cust.villageName || cust.name)}
+                            data-tour="add-here"
                             className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 rounded text-xs font-semibold shadow-2xs transition-colors"
                             title={`Add new customer directly under ${cust.villageName || cust.name || 'this village'}`}
                           >
@@ -764,7 +766,7 @@ export default function TrackerTable({
 
                     // CASE 4: Active Week -> Editable Currency Cell
                     return (
-                      <td key={w.id} data-testid="payment-cell" className="border-r border-[#E2E8F0] px-1 py-1 text-right">
+                      <td key={w.id} data-testid="payment-cell" data-tour="payment-cell" className="border-r border-[#E2E8F0] px-1 py-1 text-right">
                         <EditableCurrencyCell
                           initialValue={activePaymentVal}
                           onSave={(val) => onUpdatePayment(cust._rowId, w.id, val)}
@@ -860,7 +862,7 @@ export default function TrackerTable({
                   </td>
 
                   {/* 12. Actions: Move Up/Down, Archive & Renew, and Delete */}
-                  <td className="px-2 py-1.5 text-center">
+                  <td className="px-2 py-1.5 text-center" data-tour="row-actions">
                     <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
@@ -910,7 +912,7 @@ export default function TrackerTable({
                 Σ
               </td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-[#F8FAFC] border-r-2 border-[#CBD5E1] px-3 py-2 text-left sticky-shadow font-extrabold text-[#0F172A]">
-                TOTALS
+                <span data-tour="totals">TOTALS</span>
               </td>
               <td className="border-r border-[#CBD5E1] px-3 py-2 text-center text-slate-400 font-bold">—</td>
               <td className="border-r border-[#CBD5E1] px-3 py-2 text-right text-blue-700 font-extrabold">
@@ -951,7 +953,7 @@ export default function TrackerTable({
 
             {/* Row 3: Reconciliation Header */}
             <tr className="bg-[#EEF2FF] border-b border-[#C7D2FE]">
-              <td colSpan={weeks.length + 11} className="px-4 py-2.5 text-[#4338CA] font-extrabold text-xs uppercase tracking-wider">
+              <td colSpan={weeks.length + 11} data-tour="settlement" className="px-4 py-2.5 text-[#4338CA] font-extrabold text-xs uppercase tracking-wider">
                 💰 WEEKLY CASH SETTLEMENT & RECONCILIATION
               </td>
             </tr>
@@ -977,7 +979,7 @@ export default function TrackerTable({
             <tr className="border-b border-[#E2E8F0] hover:bg-slate-50">
               <td className="sticky left-0 z-10 bg-white border-r border-[#E2E8F0] hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-white border-r-2 border-[#CBD5E1] px-3 py-1.5 text-left font-semibold text-[#0F172A] sticky-shadow">
-                Previous Cash in Hand
+                <span data-tour="recon-prev">Previous Cash in Hand</span>
               </td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">—</td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">-</td>
@@ -1009,7 +1011,7 @@ export default function TrackerTable({
             <tr className="border-b border-[#E2E8F0] bg-emerald-50/40">
               <td className="sticky left-0 z-10 bg-white border-r border-[#E2E8F0] hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-white border-r-2 border-[#CBD5E1] px-3 py-2 text-left font-bold text-emerald-800 sticky-shadow">
-                + Collections Received
+                <span data-tour="recon-collections">+ Collections Received</span>
               </td>
               <td className="border-r border-[#E2E8F0] px-3 py-2 text-slate-400 text-center">—</td>
               <td className="border-r border-[#E2E8F0] px-3 py-2 text-slate-400 text-center">-</td>
@@ -1030,7 +1032,7 @@ export default function TrackerTable({
             <tr className="border-b border-[#E2E8F0] hover:bg-slate-50">
               <td className="sticky left-0 z-10 bg-white border-r border-[#E2E8F0] hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-white border-r-2 border-[#CBD5E1] px-3 py-1.5 text-left font-semibold text-[#0F172A] sticky-shadow">
-                - Expenses & Adjustments
+                <span data-tour="recon-expenses">- Expenses & Adjustments</span>
               </td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">—</td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">-</td>
@@ -1060,7 +1062,7 @@ export default function TrackerTable({
             <tr className="border-b border-[#E2E8F0] hover:bg-slate-50">
               <td className="sticky left-0 z-10 bg-white border-r border-[#E2E8F0] hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-white border-r-2 border-[#CBD5E1] px-3 py-1.5 text-left font-semibold text-[#0F172A] sticky-shadow">
-                - Loan Amounts Given
+                <span data-tour="recon-given">- Loan Amounts Given</span>
               </td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">—</td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">-</td>
@@ -1090,7 +1092,7 @@ export default function TrackerTable({
             <tr className="border-b border-[#E2E8F0] hover:bg-slate-50">
               <td className="sticky left-0 z-10 bg-white border-r border-[#E2E8F0] hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-white border-r-2 border-[#CBD5E1] px-3 py-1.5 text-left font-semibold text-[#0F172A] sticky-shadow">
-                - Salaries
+                <span data-tour="recon-salaries">- Salaries</span>
               </td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">—</td>
               <td className="border-r border-[#E2E8F0] px-3 py-1.5 text-slate-400 text-center">-</td>
@@ -1121,7 +1123,7 @@ export default function TrackerTable({
             <tr className="bg-sky-50 border-t-2 border-sky-300 font-bold text-sm">
               <td className="sticky left-0 z-10 bg-sky-50 border-r border-sky-300 hidden sm:table-cell"></td>
               <td className="sticky left-0 sm:left-[50px] z-20 bg-sky-50 border-r-2 border-sky-300 px-3 py-2 text-left text-sky-950 sticky-shadow font-extrabold">
-                = Net Cash in Hand
+                <span data-tour="recon-net">= Net Cash in Hand</span>
               </td>
               <td className="border-r border-sky-300 px-3 py-2 text-slate-400 text-center">—</td>
               <td className="border-r border-sky-300 px-3 py-2 text-slate-400 text-center">-</td>

@@ -9,7 +9,7 @@ export default function KpiDeck({ totalCapitalDisbursed, totalDisbursed, totalCo
   const payableValue = Number(totalDisbursed) || 0;
 
   return (
-    <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 px-4 sm:px-6 pt-4 pb-2">
+    <section data-tour="kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 px-4 sm:px-6 pt-4 pb-2">
       {/* 1. Original Amount (Sanctioned Capital) */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs hover:-translate-y-0.5 transition-transform">
         <div className="flex items-center justify-between mb-1">

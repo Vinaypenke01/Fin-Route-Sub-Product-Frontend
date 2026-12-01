@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound, CalendarRange } from 'lucide-react';
+import { HelpCircle, UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound, CalendarRange } from 'lucide-react';
 import { t, AVAILABLE_LANGUAGES } from '../utils/translations';
 
 export default function Header({
@@ -21,13 +21,14 @@ export default function Header({
   clientName = '',
   isSupabaseTenant = false,
   language = 'en',
-  onLanguageChange
+  onLanguageChange,
+  onOpenHelp
 }) {
   return (
     <header className="bg-white border-b border-slate-200 px-4 py-3.5 sm:px-6 shadow-xs relative z-30">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         {/* FinRoute Brand Section */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" data-tour="brand">
           <a
             href="https://fin-route.site/"
             target="_blank"
@@ -86,6 +87,7 @@ export default function Header({
                   role="status"
                   aria-live="polite"
                   data-testid="save-status"
+                  data-tour="save-status"
                   className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                     cloudStatus.error || cloudStatus.connected === false
                       ? 'bg-red-50 text-red-700 border-red-200'
@@ -113,7 +115,7 @@ export default function Header({
         {/* Action Buttons Toolbar & Language Switcher */}
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           {/* Language Switcher Pill */}
-          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 select-none">
+          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 select-none" data-tour="language">
             {AVAILABLE_LANGUAGES.map((l) => (
               <button
                 key={l.code}
@@ -132,8 +134,23 @@ export default function Header({
             ))}
           </div>
 
+          {onOpenHelp && (
+            <button
+              type="button"
+              onClick={onOpenHelp}
+              data-tour="help"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-sky-50 border border-sky-300 text-sky-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              title={language === 'te' ? 'గైడ్: యాప్‌ను దశలవారీగా చూపిస్తుంది' : 'Guide: shows you around the app, step by step'}
+              aria-label={language === 'te' ? 'సహాయం మరియు గైడ్' : 'Help and guided tour'}
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>{language === 'te' ? 'గైడ్' : 'Guide'}</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenAddCustomer}
+            data-tour="add-customer"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Register a new customer loan"
           >
@@ -143,6 +160,7 @@ export default function Header({
 
           <button
             onClick={onOpenAddVillage}
+            data-tour="add-village"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Add an empty village separator row to group customers by village"
           >
@@ -152,6 +170,7 @@ export default function Header({
 
           <button
             onClick={onOpenAddWeek}
+            data-tour="add-week"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Add a new weekly collection column"
           >
@@ -161,6 +180,7 @@ export default function Header({
 
           <button
             onClick={onOpenDeleteWeek}
+            data-tour="delete-week"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-red-50 border border-red-200 text-red-600 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Remove the latest week column"
           >
@@ -170,6 +190,7 @@ export default function Header({
 
           <button
             onClick={onOpenArchive}
+            data-tour="archive-renew"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-amber-50 border border-amber-300 text-amber-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Archive past loan cycle & renew with new disbursed amount"
           >
@@ -180,6 +201,7 @@ export default function Header({
           {onOpenHistory && (
             <button
               onClick={onOpenHistory}
+              data-tour="history"
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               title="See who changed what, and when"
             >
@@ -191,6 +213,7 @@ export default function Header({
           {onOpenPeriods && (
             <button
               onClick={onOpenPeriods}
+              data-tour="periods"
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               title="Previous period reports, cash book, corrections, and closing the current period"
             >
@@ -202,6 +225,7 @@ export default function Header({
           {onDownloadBackup && (
             <button
               onClick={onDownloadBackup}
+              data-tour="backup"
               disabled={isDownloadingBackup}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               title="Download a complete copy of your ledger (all tables) to keep safe"
@@ -214,6 +238,7 @@ export default function Header({
           {onChangePassword && (
             <button
               onClick={onChangePassword}
+              data-tour="password"
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               title="Change your password"
             >
@@ -225,6 +250,7 @@ export default function Header({
           {/* Download PDF Ledger Report */}
           <button
             onClick={onDownloadPDF}
+            data-tour="pdf"
             disabled={isGeneratingPDF}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
             title="Download PDF Ledger Report in Landscape format with cash settlements"
@@ -240,6 +266,7 @@ export default function Header({
           {/* Export CSV Button */}
           <button
             onClick={onExportCSV}
+            data-tour="csv"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Export complete route ledger and financial settlement to CSV"
           >
@@ -249,6 +276,7 @@ export default function Header({
 
           <button
             onClick={onLogout}
+            data-tour="logout"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Sign out of collection tracker"
           >

@@ -5,7 +5,7 @@ import { RotateCcw, Trash2 } from 'lucide-react';
 export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived }) {
   if (archive.length === 0) {
     return (
-      <main className="flex-1 mx-4 sm:mx-6 mb-6 bg-white border border-slate-200 rounded-xl p-12 text-center shadow-xs">
+      <main data-tour="archive-table" className="flex-1 mx-4 sm:mx-6 mb-6 bg-white border border-slate-200 rounded-xl p-12 text-center shadow-xs">
         <div className="text-4xl mb-3">📦</div>
         <h3 className="text-base font-bold text-slate-800">No Loans Archived Yet</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
@@ -16,7 +16,7 @@ export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived
   }
 
   return (
-    <main className="flex-1 mx-4 sm:mx-6 mb-6 bg-white border border-[#CBD5E1] rounded-xl overflow-auto max-h-[calc(100vh-120px)] min-h-[420px] shadow-sm custom-scrollbar">
+    <main data-tour="archive-table" className="flex-1 mx-4 sm:mx-6 mb-6 bg-white border border-[#CBD5E1] rounded-xl overflow-auto max-h-[calc(100vh-120px)] min-h-[420px] shadow-sm custom-scrollbar">
       <table className="w-full border-collapse text-xs text-[#0F172A]">
         <thead className="bg-[#F1F5F9] font-bold sticky top-0 z-20 border-b-2 border-[#CBD5E1] text-[#0F172A]">
           <tr>

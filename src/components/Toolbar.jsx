@@ -16,7 +16,7 @@ export default function Toolbar({
   return (
     <section className="px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3 relative z-10">
       {/* Navigation Tabs */}
-      <div className="flex items-center bg-slate-200/70 p-1 rounded-xl gap-1 self-start">
+      <div data-tour="tabs" className="flex items-center bg-slate-200/70 p-1 rounded-xl gap-1 self-start">
         <button
           onClick={() => setActiveTab('tracker')}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -54,7 +54,7 @@ export default function Toolbar({
 
       {/* Search & Filter Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 sm:w-72">
+        <div className="relative flex-1 sm:w-72" data-tour="search">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -66,6 +66,7 @@ export default function Toolbar({
         </div>
 
         <select
+          data-tour="status-filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"

@@ -47,7 +47,7 @@ export default function SyncStatusBar({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-3" role="status" aria-live="polite">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-3" role="status" aria-live="polite" data-tour="sync-bar">
       <div className={`rounded-xl border ${tone} text-xs`}>
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           {isSending ? (
