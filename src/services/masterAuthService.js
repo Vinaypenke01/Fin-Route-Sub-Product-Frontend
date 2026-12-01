@@ -874,3 +874,14 @@ export async function reopenTenantPeriod(tenantId, reason) {
     return { success: false, message: await edgeErrorMessage(err, 'Could not reopen the period.') };
   }
 }
+
+/** Super-Admin: counts for the Analytics tab (website, lender activity, business sizes, health). */
+export async function getAnalyticsSummary(days = 30) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'analytics_summary', { days });
+    if (!res?.success) return { success: false, message: res?.message || 'Could not load analytics.' };
+    return res;
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not load analytics.') };
+  }
+}

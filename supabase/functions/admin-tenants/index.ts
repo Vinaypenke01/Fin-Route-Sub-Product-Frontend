@@ -14,6 +14,8 @@ import { verifySuperAdmin } from '../_shared/auth.ts';
 import { getTenantDbAccess, getTenantDataClient, syncTenantAuthUser, pingTenantDatabase } from '../_shared/tenant.ts';
 import { periodCopyName } from '../_shared/backup.ts';
 // @ts-ignore: TS extension import in Deno
+import { buildAnalyticsSummary, indiaDay, addDays } from '../_shared/analytics.ts';
+// @ts-ignore: TS extension import in Deno
 import { passwordProblem } from '../_shared/password.ts';
 
 declare const Deno: any;
@@ -513,6 +515,66 @@ serve(withCors(async (req: Request) => {
       // ------------------------------------------------------------------------
       // 4a4. APP ERROR REPORTS (already scrubbed of personal data)
       // ------------------------------------------------------------------------
+      // ------------------------------------------------------------------------
+      // 4c. ANALYTICS: counts for the admin Analytics tab (no money, no customer data)
+      // ------------------------------------------------------------------------
+      case 'analytics_summary': {
+        const allowed = [1, 7, 30, 90, 365];
+        const days = allowed.includes(Number(payload?.days)) ? Number(payload.days) : 30;
+        const today = indiaDay();
+        const from = addDays(today, -(Math.max(days, 30) - 1));
+        const isMissing = (e: any) => e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
+
+        // Supabase returns at most 1000 rows per request: read in pages
+        const readAll = async (make: () => any, max = 50) => {
+          const out: any[] = [];
+          for (let page = 0; page < max; page++) {
+            const { data, error } = await make().range(page * 1000, page * 1000 + 999);
+            if (error) return { data: out, error };
+            out.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+          return { data: out, error: null };
+        };
+
+        const site = await readAll(() => serviceClient.from('master_site_daily').select('day, page, source, device, lang, event, count').gte('day', from).order('day'));
+        if (isMissing(site.error)) return jsonResponse({ success: true, supported: false });
+        if (site.error) throw site.error;
+
+        const [tenantsRes, activity, metrics, backups, live, errs, healthLogs] = await Promise.all([
+          serviceClient.from('master_tenants').select('id, email, client_name, business_name, status, created_at'),
+          readAll(() => serviceClient.from('master_tenant_activity_daily').select('tenant_id, day, sign_ins, heartbeats').gte('day', from).order('day')),
+          readAll(() => serviceClient.from('master_tenant_metrics_daily').select('tenant_id, day, customers, customers_running, villages, weeks, payments, archived_loans, closed_periods, period_overdue_weeks, db_size_bytes').gte('day', from).order('day')),
+          serviceClient.from('master_backup_runs').select('tenant_id, status, row_counts, created_at').order('created_at', { ascending: false }).limit(1000),
+          serviceClient.from('master_active_sessions').select('tenant_id, last_seen_at'),
+          serviceClient.from('master_client_errors').select('tenant_email, created_at').gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).limit(5000),
+          serviceClient.from('master_db_health_logs').select('tenant_id, status, created_at').order('created_at', { ascending: false }).limit(1000),
+        ]);
+        if (tenantsRes.error) throw tenantsRes.error;
+        for (const r of [activity, metrics]) if (r.error && !isMissing(r.error)) throw r.error;
+
+        // Latest per tenant
+        const firstPer = (rows: any[]) => {
+          const seen = new Set();
+          return (rows || []).filter(r => (seen.has(r.tenant_id) ? false : (seen.add(r.tenant_id), true)));
+        };
+        const backupRows = backups.data || [];
+        const summary = buildAnalyticsSummary({
+          today,
+          days,
+          tenants: tenantsRes.data || [],
+          siteRows: site.data,
+          activityRows: activity.data || [],
+          metricsRows: metrics.data || [],
+          backupRows: firstPer(backupRows.filter((b: any) => b.status === 'success')),
+          liveSessions: live.data || [],
+          errorRows: errs.data || [],
+          lastBackups: firstPer(backupRows),
+          healthRows: firstPer(healthLogs.data || []),
+        });
+        return jsonResponse({ success: true, supported: true, ...summary });
+      }
+
       case 'list_client_errors': {
         const limit = Math.min(Number(payload?.limit) || 100, 500);
         const { data, error } = await serviceClient

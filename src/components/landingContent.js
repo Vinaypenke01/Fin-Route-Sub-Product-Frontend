@@ -94,7 +94,7 @@ export const LANDING_TEXT = {
         ['Kept apart, and locked', 'One business can never see another\'s records. The database itself checks that the request comes from your signed-in operator, so a leaked link or key is useless on its own.'],
         ['Saved twice before it counts', 'A change stays on the phone until your database confirms it. On top come nightly backups (30 daily, 12 monthly) and period reports that are never deleted automatically.'],
         ['Every change leaves a trace', 'The database records who changed what and when, and closed periods cannot be edited. Corrections are added openly, with a reason, instead of quietly changing old numbers.'],
-        ['Only what is needed', 'The ledger keeps what a collection business needs: names, villages, phone numbers, loan amounts, payments and cash. App error reports have names, phone numbers and amounts removed before they are sent.'],
+        ['Only what is needed', 'The ledger keeps what a collection business needs: names, villages, phone numbers, loan amounts, payments and cash. App error reports have names, phone numbers and amounts removed before they are sent. We count visits to this website and how often the app is used, without cookies and without anything that identifies you; we never look at your customers or amounts for statistics.'],
         ['Kept small on purpose', 'Closing periods keeps the live database lean (around 25–35 MB for 200 customers), so the app stays fast on a phone, without losing any balance or report.'],
       ],
       table: {
@@ -255,7 +255,7 @@ export const LANDING_TEXT = {
         ['వేరుగా, లాక్ చేసి', 'ఒక వ్యాపారం మరొకరి రికార్డులను ఎప్పటికీ చూడలేదు. అభ్యర్థన లాగిన్ అయిన మీ ఆపరేటర్ నుండే వచ్చిందని డేటాబేస్ స్వయంగా తనిఖీ చేస్తుంది, కాబట్టి లీకైన లింక్ లేదా కీ ఒక్కటే పనికిరాదు.'],
         ['లెక్కలోకి రాకముందే రెండుసార్లు భద్రం', 'డేటాబేస్ నిర్ధారించే వరకు మార్పు ఫోన్‌లోనే ఉంటుంది. దానికి తోడు ప్రతి రాత్రి బ్యాకప్‌లు (30 రోజువారీ, 12 నెలవారీ), ఆటోమేటిక్‌గా ఎప్పటికీ తొలగించని కాల నివేదికలు.'],
         ['ప్రతి మార్పుకు జాడ', 'ఎవరు ఏమి ఎప్పుడు మార్చారో డేటాబేస్ నమోదు చేస్తుంది; ముగిసిన కాలాలను మార్చలేరు. పాత అంకెలను మౌనంగా మార్చకుండా, సవరణలు కారణంతో బహిరంగంగా జోడించబడతాయి.'],
-        ['అవసరమైనంత మాత్రమే', 'వసూళ్ల వ్యాపారానికి అవసరమైనవే నిల్వ: పేర్లు, గ్రామాలు, ఫోన్ నంబర్లు, లోన్ మొత్తాలు, చెల్లింపులు, నగదు. యాప్ లోప నివేదికల నుండి పేర్లు, ఫోన్ నంబర్లు, మొత్తాలు తొలగించాకే పంపబడతాయి.'],
+        ['అవసరమైనంత మాత్రమే', 'వసూళ్ల వ్యాపారానికి అవసరమైనవే నిల్వ: పేర్లు, గ్రామాలు, ఫోన్ నంబర్లు, లోన్ మొత్తాలు, చెల్లింపులు, నగదు. యాప్ లోప నివేదికల నుండి పేర్లు, ఫోన్ నంబర్లు, మొత్తాలు తొలగించాకే పంపబడతాయి. ఈ వెబ్‌సైట్ సందర్శనలు, యాప్ ఎంత తరచుగా వాడుతున్నారో కుకీలు లేకుండా, మిమ్మల్ని గుర్తించే ఏదీ లేకుండా లెక్కిస్తాం; గణాంకాల కోసం మీ కస్టమర్లను గానీ మొత్తాలను గానీ ఎప్పుడూ చూడము.'],
         ['ఉద్దేశపూర్వకంగా చిన్నగా', 'కాలాలను ముగించడం వల్ల డేటాబేస్ చిన్నగా ఉంటుంది (200 కస్టమర్లకు సుమారు 25–35 MB), కాబట్టి ఫోన్‌లో యాప్ వేగంగా ఉంటుంది, ఏ బాకీ, ఏ నివేదిక కోల్పోకుండా.'],
       ],
       table: {

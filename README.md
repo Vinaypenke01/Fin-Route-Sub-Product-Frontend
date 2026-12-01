@@ -106,7 +106,7 @@ public browser tests on every pull request.
    `supabase/migrations/` by date.
 2. **Edge Functions**
    ```powershell
-   npx supabase functions deploy tenant-login tenant-session tenant-backup report-error admin-tenants keep-alive super-admin-login --project-ref ubhwoicsjmxslggltvaa
+   npx supabase functions deploy tenant-login tenant-session tenant-backup report-error track admin-tenants keep-alive super-admin-login --project-ref ubhwoicsjmxslggltvaa
    ```
    Secrets: `ALLOWED_ORIGINS`, `BACKUP_CRON_SECRET` (see the Setup Guide → one-time setup).
 3. **Tenant databases**: run any missing scripts from `supabase/tenant_updates/` in each

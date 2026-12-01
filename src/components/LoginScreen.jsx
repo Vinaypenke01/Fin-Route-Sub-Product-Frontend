@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, Eye, EyeOff, ShieldCheck, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { authenticateTenant } from '../services/masterAuthService';
+import { trackEvent } from '../services/siteAnalytics';
 
 export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
+  useEffect(() => { trackEvent('signin_open', 'login', { once: true }); }, []);
   const masterSupabaseUrl = (import.meta.env.VITE_MASTER_SUPABASE_URL || '').trim();
   // Never pre-fill email: user must type their own registered email
   const [email, setEmail] = useState('');
