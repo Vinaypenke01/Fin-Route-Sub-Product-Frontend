@@ -85,7 +85,7 @@ export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContex
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 transition-all animate-in zoom-in-95 duration-150">
+      <div data-tour="add-customer-form" className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 transition-all animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-blue-600" />

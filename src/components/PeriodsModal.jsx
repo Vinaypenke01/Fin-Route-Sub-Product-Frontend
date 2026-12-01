@@ -158,12 +158,12 @@ export default function PeriodsModal({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-3" data-tour="periods-tabs">
           <Tab active={tab === 'periods'} onClick={() => setTab('periods')}>Previous periods ({periods.length})</Tab>
           <Tab active={tab === 'cash'} onClick={() => setTab('cash')}>Cash book</Tab>
           <Tab active={tab === 'adjust'} onClick={() => setTab('adjust')}>Corrections ({adjustments.length})</Tab>
           {onOpenClosePeriod && (
-            <button type="button" onClick={onOpenClosePeriod} className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+            <button type="button" data-tour="periods-close" onClick={onOpenClosePeriod} className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
               <Lock className="w-3.5 h-3.5" /> Close current period
             </button>
           )}

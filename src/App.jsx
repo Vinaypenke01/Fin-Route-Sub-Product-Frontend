@@ -15,6 +15,7 @@ import { getSavedLanguage, setSavedLanguage } from './utils/translations';
 import { getTenantClient } from './services/tenantDatabaseService';
 import { useOutbox } from './hooks/useOutbox';
 import SyncStatusBar from './components/SyncStatusBar';
+import { getTourProgress } from './components/tour/tourProgress';
 import { reportError } from './services/errorReporter';
 import { getDeviceSessionId } from './services/deviceSession';
 
@@ -30,6 +31,7 @@ const ChangeHistoryModal = lazy(() => import('./components/ChangeHistoryModal'))
 const ClosePeriodModal = lazy(() => import('./components/ClosePeriodModal'));
 const PeriodsModal = lazy(() => import('./components/PeriodsModal'));
 const ChangePasswordModal = lazy(() => import('./components/ChangePasswordModal'));
+const GuidedTour = lazy(() => import('./components/tour/GuidedTour'));
 
 import {
   SESSION_AUTH_KEY,
@@ -272,6 +274,17 @@ export default function App() {
   const [deleteTargetCustomer, setDeleteTargetCustomer] = useState(null);
   const [isDeleteCustomerOpen, setIsDeleteCustomerOpen] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', type: 'warning', onConfirm: null });
+
+  // Guided tour (look-only): null, or { mode: 'welcome' | 'menu' | 'run' }
+  const [tourUi, setTourUi] = useState(null);
+  const activeTabRef = useRef(activeTab);
+  useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+  // Offer the tour once per user on this device, a moment after signing in.
+  useEffect(() => {
+    if (!auth?.email || getTourProgress(auth.email).welcomed) return undefined;
+    const id = setTimeout(() => setTourUi(prev => prev || { mode: 'welcome' }), 2500);
+    return () => clearTimeout(id);
+  }, [auth?.email]);
 
   // Background Sync, Persistence, Auto-pull, and Unload Protection via custom hook
   const { reloadLedger } = useTrackerSync({
@@ -1206,6 +1219,7 @@ export default function App() {
         isSupabaseTenant={Boolean(auth?.isSupabaseTenant)}
         language={language}
         onLanguageChange={handleLanguageChange}
+        onOpenHelp={() => setTourUi({ mode: 'menu' })}
       />
 
       <SyncStatusBar
@@ -1405,6 +1419,34 @@ export default function App() {
                 return updated;
               });
               addToast('Password changed. Use the new password next time you sign in.', 'success');
+            }}
+          />
+        </Suspense>
+      )}
+
+      {/* Guided tour: only loaded when shown */}
+      {tourUi && (
+        <Suspense fallback={null}>
+          <GuidedTour
+            key={tourUi.mode}
+            mode={tourUi.mode}
+            language={language}
+            userKey={auth?.email}
+            onClose={() => setTourUi(null)}
+            controls={{
+              getTab: () => activeTabRef.current,
+              setTab: (tab) => setActiveTab(tab),
+              openWindow: (name) => {
+                if (name === 'addCustomer') { setVillageContext(null); setIsAddCustomerOpen(true); return true; }
+                if (name === 'history' && tenantClient) { setIsHistoryOpen(true); return true; }
+                if (name === 'periods' && tenantClient && periodState.supported) { setIsPeriodsOpen(true); return true; }
+                return false;
+              },
+              closeWindow: (name) => {
+                if (name === 'addCustomer') setIsAddCustomerOpen(false);
+                if (name === 'history') setIsHistoryOpen(false);
+                if (name === 'periods') setIsPeriodsOpen(false);
+              },
             }}
           />
         </Suspense>

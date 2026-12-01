@@ -18,6 +18,8 @@ const saveStatus = page => page.getByTestId('save-status');
 
 async function submitLogin(page) {
   await page.goto('/#login');
+  // Don't let the guided-tour welcome card appear during these tests
+  await page.evaluate(e => localStorage.setItem(`FINROUTE_TOUR_${encodeURIComponent(e.trim().toLowerCase())}`, '{"welcomed":true,"done":[]}'), EMAIL);
   await page.getByPlaceholder(/email/i).first().fill(EMAIL);
   await page.getByPlaceholder(/password/i).first().fill(PASSWORD);
   await page.locator('input[type="checkbox"]').last().check();
@@ -131,6 +133,42 @@ test('periods window opens (read-only check; never closes a period)', async ({ p
     await expect(dialog.getByText(/^Total \d{4}$/).first()).toBeVisible();
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(dialog).toHaveCount(0);
+  } finally {
+    await logout(page);
+  }
+});
+
+test('guided tour on the real ledger: History and Periods steps, nothing written', async ({ page }) => {
+  const writes = [];
+  page.on('request', r => {
+    const u = r.url();
+    const m = r.method();
+    // Data writes: anything but GET to the tables, or storage uploads (reads via rpc are allowed)
+    if ((u.includes('/rest/v1/') && m !== 'GET' && !u.includes('/rest/v1/rpc/')) || (u.includes('/storage/v1/object') && m !== 'GET')) {
+      writes.push(`${m} ${u}`);
+    }
+  });
+  try {
+    await login(page);
+    await expect(saveStatus(page)).toHaveText(/All changes saved/i, { timeout: 30_000 });
+    for (const chapter of ['records', 'periods']) {
+      await page.locator('[data-tour="help"]').click();
+      await page.getByTestId(`tour-chapter-${chapter}`).click();
+      await expect(page.getByTestId('tour-card')).toBeVisible();
+      for (let i = 0; i < 20; i++) {
+        if ((await page.getByTestId('tour-card').count()) === 0) break;
+        const progress = await page.getByTestId('tour-progress').innerText();
+        await page.getByTestId('tour-next').click();
+        await expect(async () => {
+          const gone = (await page.getByTestId('tour-card').count()) === 0;
+          expect(gone || (await page.getByTestId('tour-progress').innerText()) !== progress).toBe(true);
+        }).toPass({ timeout: 10_000 });
+      }
+      await expect(page.getByTestId('tour-card')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0); // every window closed again
+    }
+    expect(writes).toEqual([]);
+    await expect(saveStatus(page)).toHaveText(/All changes saved/i);
   } finally {
     await logout(page);
   }
