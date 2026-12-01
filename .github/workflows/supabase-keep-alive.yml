@@ -35,6 +35,10 @@ jobs:
           echo "$HTTP_BODY"
 
           if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+            if echo "$HTTP_BODY" | grep -q '"healthLogsSaved":false'; then
+              echo "::error::Databases were pinged, but the health logs could not be saved (see healthLogError above). The admin panel will not show this run."
+              exit 1
+            fi
             echo "Keep-alive heartbeat succeeded! All databases kept awake."
             exit 0
           else

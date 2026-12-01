@@ -807,6 +807,9 @@ export async function fetchMasterDbHealthLogs(limit = 100) {
       if (res?.success) {
         return { success: true, logs: res.logs || [] };
       }
+      if (res?.code === 'NOT_SET_UP') {
+        return { success: false, logs: [], message: res.message };
+      }
     } catch (e) {
       console.warn('Edge function get_health_logs fallback notice:', e);
     }
@@ -883,5 +886,15 @@ export async function getAnalyticsSummary(days = 30) {
     return res;
   } catch (err) {
     return { success: false, message: await edgeErrorMessage(err, 'Could not load analytics.') };
+  }
+}
+
+/** Super-Admin: when the GitHub keep-alive and nightly backup jobs last reached the server. */
+export async function getScheduledJobsStatus() {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'scheduled_jobs_status', {});
+    return res?.success ? res : { success: false, message: res?.message || 'Could not check the scheduled jobs.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not check the scheduled jobs.') };
   }
 }

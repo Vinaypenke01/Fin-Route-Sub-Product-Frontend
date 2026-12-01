@@ -1088,8 +1088,51 @@ serve(withCors(async (req: Request) => {
           .order('created_at', { ascending: false })
           .limit(limit);
 
-        if (lErr) throw lErr;
+        if (lErr) {
+          const missing = lErr.code === '42P01' || lErr.code === 'PGRST205' || /does not exist|could not find/i.test(lErr.message || '');
+          if (missing) {
+            return jsonResponse({ success: false, code: 'NOT_SET_UP', logs: [], message: 'The health log table does not exist yet: run supabase/master_db_health_setup.sql in the master project SQL Editor.' });
+          }
+          throw lErr;
+        }
         return jsonResponse({ success: true, logs: logs || [] });
+      }
+
+      // ------------------------------------------------------------------------
+      // 12b. SCHEDULED JOBS: did the GitHub keep-alive and nightly backup reach us?
+      // ------------------------------------------------------------------------
+      case 'scheduled_jobs_status': {
+        const isMissing = (e: any) => e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
+        const [master, backups] = await Promise.all([
+          serviceClient.from('master_db_health_logs').select('created_at, status, latency_ms').is('tenant_id', null)
+            .order('created_at', { ascending: false }).limit(1),
+          serviceClient.from('master_backup_runs').select('status, trigger, created_at')
+            .eq('trigger', 'schedule').order('created_at', { ascending: false }).limit(200),
+        ]);
+
+        let keepAlive: Record<string, unknown> = { setUp: !isMissing(master.error), lastRunAt: null };
+        const lastPing = master.data?.[0]?.created_at || null;
+        if (lastPing) {
+          const { data: sameRun } = await serviceClient.from('master_db_health_logs').select('status').eq('created_at', lastPing);
+          const tenantRows = (sameRun || []).length - 1;
+          keepAlive = {
+            setUp: true,
+            lastRunAt: lastPing,
+            databases: Math.max(0, tenantRows),
+            issues: (sameRun || []).filter((r: { status: string }) => r.status !== 'online' && r.status !== 'unconfigured').length,
+          };
+        }
+
+        let nightly: Record<string, unknown> = { setUp: !isMissing(backups.error), lastRunAt: null };
+        const runs = backups.data || [];
+        if (runs.length) {
+          const last = Date.parse(runs[0].created_at);
+          // one nightly run writes one row per business within a few minutes
+          const batch = runs.filter((r: { created_at: string }) => last - Date.parse(r.created_at) < 30 * 60 * 1000);
+          const count = (s: string) => batch.filter((r: { status: string }) => r.status === s).length;
+          nightly = { setUp: true, lastRunAt: runs[0].created_at, saved: count('success'), skipped: count('skipped'), failed: count('failed') };
+        }
+        return jsonResponse({ success: true, keepAlive, nightly, now: new Date().toISOString() });
       }
 
       // ------------------------------------------------------------------------

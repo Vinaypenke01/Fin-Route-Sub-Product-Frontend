@@ -208,11 +208,15 @@ export default function SuperAdminPanel({ onBackToApp }) {
     fetchTenantVersions().then(setTenantVersions).catch(() => {});
   };
 
+  const [healthLogsError, setHealthLogsError] = useState('');
   const loadHealthLogs = async () => {
     setIsLoadingHealthLogs(true);
     const res = await fetchMasterDbHealthLogs(150);
     if (res.success) {
       setHealthLogs(res.logs || []);
+      setHealthLogsError('');
+    } else {
+      setHealthLogsError(res.message || 'Could not load the health logs.');
     }
     setIsLoadingHealthLogs(false);
   };
@@ -1213,6 +1217,7 @@ export default function SuperAdminPanel({ onBackToApp }) {
           isPingingAll={isPingingAll}
           pingReport={pingReport}
           tenantsCount={tenants.length}
+          healthLogsError={healthLogsError}
         />
         <ClientErrorsPanel />
       </>

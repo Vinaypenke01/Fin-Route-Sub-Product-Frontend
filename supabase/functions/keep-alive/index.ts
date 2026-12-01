@@ -91,12 +91,21 @@ serve(withCors(async (req: Request) => {
       }
     }
 
-    // Insert into master_db_health_logs (non-blocking)
+    // Insert into master_db_health_logs (a failure is reported, never hidden)
+    let healthLogsSaved = false;
+    let healthLogError: string | null = null;
     if (logRows.length > 0) {
       try {
-        await serviceClient.from('master_db_health_logs').insert(logRows);
+        const { error: insErr } = await serviceClient.from('master_db_health_logs').insert(logRows);
+        if (insErr) {
+          healthLogError = insErr.message || String(insErr);
+          console.error('master_db_health_logs insert failed:', healthLogError);
+        } else {
+          healthLogsSaved = true;
+        }
       } catch (logErr) {
-        console.warn('master_db_health_logs insert notice:', logErr);
+        healthLogError = String((logErr as Error)?.message || logErr);
+        console.error('master_db_health_logs insert failed:', healthLogError);
       }
     }
 
@@ -109,6 +118,8 @@ serve(withCors(async (req: Request) => {
       success: true,
       message: `Keep-alive heartbeat executed. ${onlineCount} databases online, ${failedCount} sleeping/failed.`,
       timestamp: nowIso,
+      healthLogsSaved,
+      ...(healthLogError ? { healthLogError: healthLogError.slice(0, 300) } : {}),
       masterDb: {
         status: 'online',
         latencyMs: masterLatency,

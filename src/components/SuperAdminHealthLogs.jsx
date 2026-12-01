@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import ScheduledJobsCard from './ScheduledJobsCard';
 import {
   Activity,
   RefreshCw,
@@ -24,7 +25,8 @@ export default function SuperAdminHealthLogs({
   handlePingAllDatabases,
   isPingingAll = false,
   pingReport = null,
-  tenantsCount = 0
+  tenantsCount = 0,
+  healthLogsError = ''
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'online' | 'issue' | 'master'
@@ -83,6 +85,16 @@ export default function SuperAdminHealthLogs({
 
   return (
     <div className="space-y-6">
+      {/* 0. Did the GitHub jobs reach the server? */}
+      <ScheduledJobsCard />
+
+      {healthLogsError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2" role="alert" data-testid="health-logs-error">
+          <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span><strong>Health logs could not be loaded.</strong> {healthLogsError}</span>
+        </div>
+      )}
+
       {/* 1. KPI Health Deck */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Master DB Status */}
