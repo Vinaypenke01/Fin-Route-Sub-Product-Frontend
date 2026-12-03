@@ -110,26 +110,54 @@ function ContactForm({ c }) {
 // phone width: public/landing/ledger-phone.png (732 x 854, 2x).
 function PhoneLedger({ t }) {
   return (
-    <div className="relative mx-auto w-[270px] sm:w-[290px] rounded-[2.4rem] bg-slate-900 p-2.5 shadow-2xl shadow-indigo-900/30 ring-1 ring-slate-800">
-      <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-20 h-4 rounded-b-xl bg-slate-900 z-10" aria-hidden="true" />
-      <div className="rounded-[2rem] bg-slate-50 overflow-hidden">
-        <div className="flex items-center justify-between px-4 pt-5 pb-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
-          <span className="text-[11px] font-bold">FinRoute Collect</span>
-          <span className="text-[10px] font-semibold opacity-90">{t.phone.week}</span>
-        </div>
-        <div className="p-1.5 lp-row-in" style={{ '--d': '600ms' }}>
-          <img
-            src="/landing/ledger-phone.png"
-            width="732"
-            height="854"
-            alt={t.phone.alt}
-            className="block w-full h-auto rounded-xl shadow-sm"
-            loading="eager"
-            decoding="async"
-          />
-        </div>
-        <div className="mx-2 mb-3 mt-0.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[10px] font-bold text-emerald-700 text-center lp-row-in" style={{ '--d': '1400ms' }}>
-          {t.phone.saved}
+    <div className="relative mx-auto w-[252px] sm:w-[268px] h-[515px] sm:h-[545px] drop-shadow-[0_28px_45px_rgba(15,23,42,0.28)]">
+      {/* Side hardware buttons */}
+      <span className="absolute -left-[3px] top-[104px] w-[3px] h-8 rounded-l bg-slate-700" aria-hidden="true" />
+      <span className="absolute -left-[3px] top-[146px] w-[3px] h-8 rounded-l bg-slate-700" aria-hidden="true" />
+      <span className="absolute -right-[3px] top-[124px] w-[3px] h-12 rounded-r bg-slate-700" aria-hidden="true" />
+
+      {/* Outer smartphone chassis */}
+      <div className="relative w-full h-full rounded-[2.8rem] bg-gradient-to-br from-slate-700 via-slate-900 to-slate-950 p-[9px] ring-1 ring-white/20 shadow-inner">
+        <div className="relative w-full h-full rounded-[2.25rem] bg-white overflow-hidden flex flex-col ring-1 ring-black/60">
+          {/* Status bar + Dynamic Island */}
+          <div className="relative flex items-center justify-between px-5 pt-2.5 pb-1.5 bg-white text-slate-900 text-[9px] font-bold shrink-0">
+            <span>9:41</span>
+            <div className="absolute left-1/2 top-1.5 -translate-x-1/2 w-16 h-4 rounded-full bg-slate-950 flex items-center justify-end pr-1.5 ring-1 ring-white/10" aria-hidden="true">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400/70 ring-1 ring-slate-800" />
+            </div>
+            <div className="flex items-center gap-1" aria-hidden="true">
+              <span className="inline-flex items-end gap-[1.5px] h-2">
+                <span className="w-[2px] h-[3px] bg-slate-900 rounded-xs" />
+                <span className="w-[2px] h-[5px] bg-slate-900 rounded-xs" />
+                <span className="w-[2px] h-[7px] bg-slate-900 rounded-xs" />
+                <span className="w-[2px] h-[8px] bg-slate-900 rounded-xs" />
+              </span>
+              <span className="w-4 h-2 rounded-[2px] border border-slate-900/80 p-[1px] flex items-center">
+                <span className="w-2.5 h-full bg-slate-900 rounded-[1px]" />
+              </span>
+            </div>
+          </div>
+
+          {/* Live mobile app screenshot */}
+          <div className="flex-1 min-h-0 overflow-hidden bg-white lp-row-in" style={{ '--d': '600ms' }}>
+            <img
+              src="/landing/app-mobile-screen.png"
+              alt={t.phone.alt}
+              className="block w-full h-full object-cover object-top"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+
+          {/* Sync confirmation + home indicator */}
+          <div className="bg-white border-t border-slate-100 px-2.5 pt-1.5 pb-2 shrink-0">
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700 text-center lp-row-in" style={{ '--d': '1400ms' }}>
+              {t.phone.saved}
+            </div>
+            <div className="mt-2 flex justify-center" aria-hidden="true">
+              <span className="w-20 h-1 rounded-full bg-slate-900/20" />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -266,7 +294,9 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
   const rootRef = React.useRef(null);
   React.useEffect(() => { trackEvent('visit', 'landing', { once: true }); }, []);
   const [scrolled, setScrolled] = React.useState(false);
-  const highlights = t.sections.flatMap(s => s.items.map(([title]) => title));
+  const [activeFeature, setActiveFeature] = React.useState('collect');
+  const [activeStep, setActiveStep] = React.useState(0);
+  const [showAllFaq, setShowAllFaq] = React.useState(false);
 
   // Scroll reveal: mark elements with data-shown once they come on screen.
   React.useEffect(() => {
@@ -344,6 +374,14 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             </button>
           </div>
         </div>
+        {/* Mobile section quick-nav */}
+        <nav className="lg:hidden border-t border-slate-100 bg-white/95 px-4 py-2 flex items-center gap-1.5 overflow-x-auto" aria-label="Mobile page sections">
+          {[['features', t.nav.features], ['your-data', t.nav.data], ['how-it-works', t.nav.how], ['faq', t.nav.faq], ['contact', t.nav.contact]].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => scrollTo(id)} className="shrink-0 px-3 py-1 rounded-full bg-slate-100 hover:bg-blue-50 text-xs font-semibold text-slate-700 hover:text-blue-700 transition-colors cursor-pointer">
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
 
       {/* Hero: split layout */}
@@ -380,6 +418,18 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                 {t.hero.more}
               </button>
             </div>
+            {/* Mobile highlight chips (visible on small screens where floating chips are hidden) */}
+            <div className="flex sm:hidden flex-wrap items-center justify-center gap-2 mt-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                <CheckCircle2 className="w-3.5 h-3.5" /> {t.hero.chips[0]}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-[11px] font-bold text-indigo-700">
+                ₹ {t.hero.chips[1]}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white">
+                <CloudOff className="w-3.5 h-3.5 text-amber-300" /> {t.hero.chips[2]}
+              </span>
+            </div>
           </div>
           <div data-reveal="zoom" style={{ '--d': '250ms' }} className="relative">
             <div className="absolute inset-0 m-auto w-72 h-72 rounded-full border-2 border-dashed border-indigo-200 lp-spin-slow" aria-hidden="true" />
@@ -413,34 +463,70 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
         </div>
       </section>
 
-      {/* Moving strip of highlights */}
-      <div className="lp-marquee-wrap relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 lp-gradient-bg text-white py-3.5" aria-hidden="true">
-        <div className="lp-marquee flex w-max gap-3">
-          {[...highlights, ...highlights].map((h, i) => (
-            <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 ring-1 ring-white/20 px-4 py-1.5 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" /> {h}
-            </span>
-          ))}
+      {/* Trust & capability comparison bar (replaces scrolling marquee) */}
+      <div className="bg-slate-900 text-white border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs font-bold">
+          <div className="flex items-center gap-2 text-slate-300">
+            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{lang === 'te' ? 'కాగితపు నోట్‌బుక్స్ & గజిబిజి షీట్లు వద్దు' : 'No paper notebooks or messy spreadsheets'}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {t.sections.map(s => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => { setActiveFeature(s.id); scrollTo('features'); }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{s.eyebrow}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Features: alternating rows */}
-      <section id="features" className="scroll-mt-16">
-        {t.sections.map((s, i) => {
-          const Visual = VISUALS[s.id];
-          const flip = i % 2 === 1;
+      {/* Features: Interactive Tabbed Bento Showcase */}
+      <section id="features" className="scroll-mt-16 bg-slate-50/70">
+        {(() => {
+          const current = t.sections.find(s => s.id === activeFeature) || t.sections[0];
+          const Visual = VISUALS[current.id];
           return (
-            <div key={s.id} className={i % 2 ? 'bg-slate-50' : 'bg-white'}>
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                <div className={flip ? 'lg:order-2' : ''}>
-                  <p data-reveal="up" className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest ${ACCENTS[s.id]}`}>
-                    <span className="w-6 h-0.5 rounded-full bg-current" aria-hidden="true" />{s.eyebrow}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+              {/* Tab selector pills */}
+              <div className="flex flex-wrap items-center justify-center gap-2 mb-10" role="tablist" aria-label={t.nav.features}>
+                {t.sections.map(s => {
+                  const active = s.id === current.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveFeature(s.id)}
+                      className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/15 -translate-y-0.5'
+                          : 'bg-white text-slate-600 hover:text-slate-900 ring-1 ring-slate-200 hover:ring-slate-300'
+                      }`}
+                    >
+                      {s.eyebrow}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active feature split card */}
+              <div key={current.id} className="rounded-3xl bg-white border border-slate-200 shadow-xl shadow-slate-200/60 p-6 sm:p-10 lg:p-12 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+                <div>
+                  <p className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest ${ACCENTS[current.id]}`}>
+                    <span className="w-6 h-0.5 rounded-full bg-current" aria-hidden="true" />{current.eyebrow}
                   </p>
-                  <h2 data-reveal="up" style={{ '--d': '80ms' }} className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{s.title}</h2>
-                  <ul className="mt-7 space-y-5">
-                    {s.items.map(([title, text], j) => (
-                      <li key={title} data-reveal={flip ? 'right' : 'left'} style={{ '--d': `${150 + j * 110}ms` }} className="group flex gap-3 rounded-xl -mx-3 px-3 py-2 hover:bg-white hover:shadow-md hover:shadow-slate-200/70 transition-all">
-                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 transition-transform group-hover:scale-125 ${ACCENTS[s.id]}`} />
+                  <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{current.title}</h2>
+                  <ul className="mt-6 grid sm:grid-cols-1 gap-3.5">
+                    {current.items.map(([title, text]) => (
+                      <li key={title} className="flex gap-3 rounded-xl bg-slate-50/80 border border-slate-100 px-3.5 py-3 hover:border-slate-200 transition-colors">
+                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${ACCENTS[current.id]}`} />
                         <div>
                           <p className="text-sm font-bold text-slate-900">{title}</p>
                           <p className="mt-0.5 text-sm text-slate-600 leading-relaxed">{text}</p>
@@ -449,16 +535,16 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                     ))}
                   </ul>
                 </div>
-                <div data-reveal={flip ? 'left' : 'right'} style={{ '--d': '150ms' }} className={`relative ${flip ? 'lg:order-1' : ''}`}>
-                  <div className={`absolute inset-0 -m-4 sm:-m-8 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[s.id]} transition-transform duration-500 ${flip ? '-rotate-2' : 'rotate-2'}`} aria-hidden="true" />
-                  <div className="relative lp-lift">
+                <div className="relative">
+                  <div className={`absolute inset-0 -m-3 sm:-m-6 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[current.id]} rotate-1`} aria-hidden="true" />
+                  <div className="relative">
                     <Visual t={t} />
                   </div>
                 </div>
               </div>
             </div>
           );
-        })}
+        })()}
 
         {/* Run by FinRoute: one compact strip */}
         <div className="bg-white border-t border-slate-200">
@@ -505,7 +591,19 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
               </li>
             ))}
           </ol>
-          <div data-reveal="up" className="mt-14 overflow-x-auto">
+          {/* Mobile retention cards */}
+          <div data-reveal="up" className="mt-14 md:hidden space-y-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">{t.data.table.caption}</p>
+            {t.data.table.rows.map(r => (
+              <div key={r[0]} className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-1.5">
+                <p className="font-bold text-white text-sm">{r[0]}</p>
+                <p className="text-xs text-slate-300"><span className="text-slate-400">{t.data.table.head[1]}:</span> {r[1]}</p>
+                <p className="text-xs font-semibold text-emerald-300"><span className="text-slate-400 font-normal">{t.data.table.head[2]}:</span> {r[2]}</p>
+              </div>
+            ))}
+          </div>
+          {/* Desktop retention table */}
+          <div data-reveal="up" className="mt-14 hidden md:block overflow-x-auto">
             <table className="w-full text-sm text-left">
               <caption className="text-left text-xs font-bold uppercase tracking-widest text-slate-400 pb-3">{t.data.table.caption}</caption>
               <thead className="text-slate-400 border-b border-white/15">
@@ -532,17 +630,32 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             <p className="text-xs font-extrabold uppercase tracking-widest text-indigo-700">{t.how.eyebrow}</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{t.how.title}</h2>
           </div>
-          <ol data-reveal="up" className="relative mt-14 grid lg:grid-cols-4 gap-10 lg:gap-6">
+          <ol data-reveal="up" className="relative mt-14 grid lg:grid-cols-4 gap-5 lg:gap-6">
             <div className="hidden lg:block absolute top-5 left-[12.5%] right-[12.5%] h-1 rounded-full bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 lp-draw" aria-hidden="true" />
-            {t.how.steps.map(([title, text], i) => (
-              <li key={title} data-reveal="zoom" style={{ '--d': `${300 + i * 250}ms` }} className="group relative flex lg:block gap-4 lg:text-center">
-                <span className="relative z-10 shrink-0 w-10 h-10 lg:mx-auto rounded-full bg-gradient-to-br from-blue-600 to-violet-600 text-white font-black flex items-center justify-center ring-4 ring-white shadow-lg shadow-indigo-500/30 transition-transform duration-300 group-hover:scale-125">{i + 1}</span>
-                <div className="lg:mt-5">
-                  <p className="font-bold text-slate-900">{title}</p>
-                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{text}</p>
-                </div>
-              </li>
-            ))}
+            {t.how.steps.map(([title, text], i) => {
+              const selected = activeStep === i;
+              return (
+                <li
+                  key={title}
+                  onClick={() => setActiveStep(i)}
+                  className={`group relative flex lg:block gap-4 lg:text-center rounded-2xl p-4 transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-white shadow-xl shadow-indigo-900/10 ring-2 ring-indigo-500'
+                      : 'hover:bg-white/70'
+                  }`}
+                >
+                  <span className={`relative z-10 shrink-0 w-10 h-10 lg:mx-auto rounded-full font-black flex items-center justify-center ring-4 ring-white shadow-lg transition-transform duration-300 ${
+                    selected
+                      ? 'bg-gradient-to-br from-blue-600 to-violet-600 text-white scale-110 shadow-indigo-500/30'
+                      : 'bg-slate-200 text-slate-700 group-hover:scale-105'
+                  }`}>{i + 1}</span>
+                  <div className="lg:mt-4">
+                    <p className="font-bold text-slate-900">{title}</p>
+                    <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{text}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
@@ -557,16 +670,30 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
               {t.cta.whatsapp} <ChevronRight className="w-4 h-4" />
             </a>
           </div>
-          <div data-reveal="up" style={{ '--d': '120ms' }} className="divide-y divide-slate-200 border-y border-slate-200">
-            {t.faq.items.map(([q, a]) => (
-              <details key={q} className="group py-1">
-                <summary className="flex items-center justify-between gap-4 py-3.5 cursor-pointer list-none font-bold text-slate-900 hover:text-indigo-700 transition-colors">
-                  <span>{q}</span>
-                  <span className="shrink-0 w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 transition-all duration-300 group-open:rotate-45 group-open:bg-indigo-600 group-open:text-white group-hover:bg-indigo-100">+</span>
-                </summary>
-                <p className="pb-4 pr-10 text-sm text-slate-600 leading-relaxed">{a}</p>
-              </details>
-            ))}
+          <div data-reveal="up" style={{ '--d': '120ms' }}>
+            <div className="divide-y divide-slate-200 border-y border-slate-200">
+              {(showAllFaq ? t.faq.items : t.faq.items.slice(0, 4)).map(([q, a]) => (
+                <details key={q} className="group py-1">
+                  <summary className="flex items-center justify-between gap-4 py-3.5 cursor-pointer list-none font-bold text-slate-900 hover:text-indigo-700 transition-colors">
+                    <span>{q}</span>
+                    <span className="shrink-0 w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 transition-all duration-300 group-open:rotate-45 group-open:bg-indigo-600 group-open:text-white group-hover:bg-indigo-100">+</span>
+                  </summary>
+                  <p className="pb-4 pr-10 text-sm text-slate-600 leading-relaxed">{a}</p>
+                </details>
+              ))}
+            </div>
+            {t.faq.items.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setShowAllFaq(v => !v)}
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+              >
+                {showAllFaq
+                  ? (lang === 'te' ? 'తక్కువ చూపించు' : 'Show fewer questions')
+                  : (lang === 'te' ? `అన్ని ${t.faq.items.length} ప్రశ్నలు చూడండి` : `Show all ${t.faq.items.length} questions`)}
+                <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAllFaq ? '-rotate-90' : 'rotate-90'}`} />
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -583,9 +710,21 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                 <li key={p} className="flex items-start gap-2"><Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />{p}</li>
               ))}
             </ul>
-            <a href="tel:+918978388567" className="mt-6 flex items-center justify-center lg:justify-start gap-2 text-sm font-bold text-slate-800 hover:text-emerald-700">
-              <Phone className="w-4 h-4 text-emerald-600" /> +91 89783 88567
-            </a>
+            <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+              <a href="tel:+918978388567" className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-emerald-700">
+                <Phone className="w-4 h-4 text-emerald-600" /> +91 89783 88567
+              </a>
+              <a
+                href={WHATSAPP}
+                onClick={() => trackEvent('contact_whatsapp', 'landing')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>{t.cta.whatsapp}</span>
+              </a>
+            </div>
           </div>
           <div data-reveal="right" style={{ '--d': '120ms' }} className="lg:col-span-3 rounded-3xl bg-white border border-slate-200 shadow-2xl shadow-emerald-900/10 ring-1 ring-emerald-100 p-5 sm:p-8 hover:shadow-emerald-900/20 transition-shadow duration-500">
             <ContactForm key={lang} c={t.contact} />
