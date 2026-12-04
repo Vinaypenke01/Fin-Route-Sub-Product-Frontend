@@ -62,6 +62,7 @@ import {
 import SuperAdminModals from './SuperAdminModals';
 import DeleteTenantModal from './DeleteTenantModal';
 import TenantVersionBadge from './TenantVersionBadge';
+import { LATEST_TENANT_VERSION } from '../config/tenantUpdates';
 import { passwordProblem } from '../../supabase/functions/_shared/password.ts';
 import ActiveSessionInfo from './ActiveSessionInfo';
 import ClientErrorsPanel from './ClientErrorsPanel';
@@ -566,7 +567,11 @@ export default function SuperAdminPanel({ onBackToApp }) {
       t.email?.toLowerCase().includes(q) ||
       t.business_name?.toLowerCase().includes(q);
 
-    const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+    const matchStatus = statusFilter === 'all'
+      ? true
+      : statusFilter === 'needs_update'
+        ? (tenantVersions[t.id]?.status === 'ok' && (Number(tenantVersions[t.id].version) || 0) < LATEST_TENANT_VERSION)
+        : t.status === statusFilter;
     return matchQuery && matchStatus;
   });
 
@@ -585,6 +590,7 @@ export default function SuperAdminPanel({ onBackToApp }) {
 
   // Calculate high-level metrics
   const activeTenantsCount = tenants.filter(t => t.status === 'active').length;
+  const needsUpdateCount = tenants.filter(t => tenantVersions[t.id]?.status === 'ok' && (Number(tenantVersions[t.id].version) || 0) < LATEST_TENANT_VERSION).length;
   const connectedDbsCount = tenants.filter(t => {
     const db = Array.isArray(t.master_db_configs) ? t.master_db_configs[0] : t.master_db_configs;
     return !!db?.tenant_supabase_url;
@@ -985,6 +991,15 @@ export default function SuperAdminPanel({ onBackToApp }) {
                 }`}
               >
                 Suspended ({tenants.length - activeTenantsCount})
+              </button>
+              <button
+                onClick={() => setStatusFilter('needs_update')}
+                className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                  statusFilter === 'needs_update' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+                title="Show tenants missing recent database SQL updates"
+              >
+                Needs Update ({needsUpdateCount})
               </button>
             </div>
           </div>

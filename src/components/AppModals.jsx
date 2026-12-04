@@ -51,7 +51,9 @@ export default function AppModals({
   deleteTargetCustomer,
   setDeleteTargetCustomer,
   customers,
-  handleConfirmDeleteCustomer
+  handleConfirmDeleteCustomer,
+  villages = [],
+  language = 'en'
 }) {
   return (
     <>
@@ -63,7 +65,10 @@ export default function AppModals({
         }}
         onAddCustomer={handleAddCustomer}
         villageContext={villageContext}
+        villages={villages}
+        existingIds={(customers || []).map(c => c.id)}
         weeks={weeks}
+        language={language}
       />
 
       <AddVillageModal

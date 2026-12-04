@@ -35,6 +35,8 @@ const ClosePeriodModal = lazyWithRetry(() => import('./components/ClosePeriodMod
 const PeriodsModal = lazyWithRetry(() => import('./components/PeriodsModal'));
 const ChangePasswordModal = lazyWithRetry(() => import('./components/ChangePasswordModal'));
 const GuidedTour = lazyWithRetry(() => import('./components/tour/GuidedTour'));
+const QuickCollectView = lazyWithRetry(() => import('./components/QuickCollectView'));
+const CustomerQuickSheet = lazyWithRetry(() => import('./components/CustomerQuickSheet'));
 
 import {
   SESSION_AUTH_KEY,
@@ -251,6 +253,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('tracker');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [villageFilter, setVillageFilter] = useState('all');
+  const [trackerViewMode, setTrackerViewMode] = useState('table');
+  const [quickSheetCustomer, setQuickSheetCustomer] = useState(null);
 
   // Cloud Status & Indicator
   const [cloudStatus, setCloudStatus] = useState({
@@ -287,7 +292,7 @@ export default function App() {
   useEffect(() => {
     if (!auth?.email) return undefined;
     if (typeof navigator !== 'undefined' && (navigator.onLine === false || navigator.connection?.saveData)) return undefined;
-    const run = () => [ArchiveTable, ChangeHistoryModal, PeriodsModal, ClosePeriodModal, ChangePasswordModal, GuidedTour].forEach(c => c.preload?.());
+    const run = () => [ArchiveTable, ChangeHistoryModal, PeriodsModal, ClosePeriodModal, ChangePasswordModal, GuidedTour, QuickCollectView, CustomerQuickSheet].forEach(c => c.preload?.());
     const idle = typeof window.requestIdleCallback === 'function'
       ? window.requestIdleCallback(run, { timeout: 8000 })
       : window.setTimeout(run, 4000);
@@ -520,6 +525,20 @@ export default function App() {
   };
 
 
+  const villages = useMemo(
+    () => (customers || [])
+      .filter(c => c.isVillageDivider)
+      .map(c => ({ rowId: c._rowId || c.id, name: c.villageName || c.name || 'Village' })),
+    [customers]
+  );
+
+  // Reset village filter if that village divider was removed
+  useEffect(() => {
+    if (villageFilter !== 'all' && !villages.some(v => v.rowId === villageFilter)) {
+      setVillageFilter('all');
+    }
+  }, [villageFilter, villages]);
+
   // Financial Calculations & Filtered Customer List
   const {
     totalCapitalDisbursed,
@@ -537,7 +556,8 @@ export default function App() {
     archive,
     adjustments: periodState.adjustments,
     searchQuery,
-    statusFilter
+    statusFilter,
+    villageFilter
   });
 
   // Ledger periods: the screen shows only the open period. Cash rolls over
@@ -825,7 +845,68 @@ export default function App() {
         villageId: resolvedVId,
         rowOrder: customers.length + 1
       } }, { label: `add "${newCust.name}"` });
+
+      if (insertUnderVillageRowId || newCust.insertAtBeginning) {
+        setTimeout(() => {
+          setCustomers(curr => {
+            queueChange('rowOrder', { orderedIds: curr.map(c => c.id || c.name) }, { key: 'row-order', label: 'route order' });
+            return curr;
+          });
+        }, 0);
+      }
     }
+  };
+
+  // Move Customer Directly to Another Village Section in 1 Click
+  const handleMoveCustomerToVillage = (rowId, targetVillageRowId) => {
+    const targetCust = customers.find(c => c._rowId === rowId);
+    if (!targetCust || targetCust.isVillageDivider) return;
+
+    const targetDivider = targetVillageRowId === '__top__'
+      ? null
+      : customers.find(c => c.isVillageDivider && (c._rowId === targetVillageRowId || c.id === targetVillageRowId));
+
+    const newVillageName = targetDivider ? (targetDivider.villageName || targetDivider.name || '') : '';
+    const updatedCust = {
+      ...targetCust,
+      villageName: newVillageName,
+      villageId: targetDivider ? (targetDivider.villageId || targetDivider.id || null) : null
+    };
+
+    setCustomers(prev => {
+      const without = prev.filter(c => c._rowId !== rowId);
+      let next;
+      if (!targetDivider) {
+        next = [updatedCust, ...without];
+      } else {
+        const vIdx = without.findIndex(c => c._rowId === targetDivider._rowId || c.id === targetDivider.id);
+        if (vIdx === -1) {
+          next = [...without, updatedCust];
+        } else {
+          let insertIdx = vIdx + 1;
+          while (insertIdx < without.length && !without[insertIdx].isVillageDivider) {
+            insertIdx++;
+          }
+          next = [...without];
+          next.splice(insertIdx, 0, updatedCust);
+        }
+      }
+      queueChange('customerField', {
+        customerId: targetCust.id,
+        field: 'villageName',
+        value: newVillageName,
+        isVillageDivider: false
+      }, { key: `field:${targetCust.id}:villageName`, label: `Village for "${targetCust.name}"` });
+      queueChange('rowOrder', { orderedIds: next.map(c => c.id || c.name) }, { key: 'row-order', label: 'route order' });
+      return next;
+    });
+
+    addToast(
+      newVillageName
+        ? `Moved "${targetCust.name}" under ${newVillageName}.`
+        : `Moved "${targetCust.name}" to top of list.`,
+      'success'
+    );
   };
 
   // Move Row (reorder customer / village with Cloud Sync)
@@ -1236,6 +1317,7 @@ export default function App() {
         language={language}
         onLanguageChange={handleLanguageChange}
         onOpenHelp={() => setTourUi({ mode: 'menu' })}
+        forceExpandActions={Boolean(tourUi)}
       />
 
       <SyncStatusBar
@@ -1246,6 +1328,7 @@ export default function App() {
         nextRetryAt={outbox.nextRetryAt}
         entries={outbox.entries}
         onRetry={outbox.retryNow}
+        language={language}
         onDiscard={(id) => {
           setConfirmDialog({
             isOpen: true,
@@ -1270,7 +1353,7 @@ export default function App() {
         language={language}
       />
 
-      {/* 3. Toolbar with Tabs, Search & Status Filter */}
+      {/* 3. Toolbar with Tabs, Quick Collect Toggle, Village Filter, Search & Status Filter */}
       <Toolbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -1280,6 +1363,11 @@ export default function App() {
         setSearchQuery={setSearchQuery}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
+        villages={villages}
+        villageFilter={villageFilter}
+        setVillageFilter={setVillageFilter}
+        trackerViewMode={tourUi ? 'table' : trackerViewMode}
+        setTrackerViewMode={setTrackerViewMode}
         language={language}
       />
 
@@ -1297,27 +1385,41 @@ export default function App() {
       )}
 
       {/* 4. Tab Views (a crash here keeps the header and saved data usable) */}
-      <ErrorBoundary variant="section" key={activeTab}>
+      <ErrorBoundary variant="section" key={`${activeTab}-${tourUi ? 'table' : trackerViewMode}`}>
         {activeTab === 'tracker' ? (
           <Suspense fallback={<TableSkeleton />}>
-          <TrackerTable
-            weeks={visibleWeeks}
-            customers={visibleCustomers}
-            weeklyReconciliation={weeklyReconciliation}
-            reconciliationComputed={visibleReconciliation}
-            hasClosedPeriods={hasClosedPeriods}
-            isLoadingLedger={Boolean(cloudStatus.isSyncing) && customers.length === 0}
-            archive={archive}
-            onUpdateCustomerField={handleUpdateCustomerField}
-            onUpdatePayment={handleUpdatePayment}
-            onUpdateRecon={handleUpdateRecon}
-            onDeleteCustomer={handleDeleteCustomer}
-            onOpenRenewCustomer={handleOpenRenewCustomer}
-            onOpenAddCustomerUnderVillage={handleOpenAddCustomerUnderVillage}
-            onMoveRow={handleMoveRow}
-            onUpdateWeekOneDate={handleUpdateWeekOneDate}
-            language={language}
-          />
+          {(tourUi ? 'table' : trackerViewMode) === 'quick' ? (
+            <QuickCollectView
+              weeks={visibleWeeks}
+              customers={visibleCustomers}
+              onUpdatePayment={handleUpdatePayment}
+              onOpenCustomerSheet={(cust) => setQuickSheetCustomer(cust)}
+              onOpenRenewCustomer={handleOpenRenewCustomer}
+              onOpenAddCustomerUnderVillage={handleOpenAddCustomerUnderVillage}
+              language={language}
+            />
+          ) : (
+            <TrackerTable
+              weeks={visibleWeeks}
+              customers={visibleCustomers}
+              weeklyReconciliation={weeklyReconciliation}
+              reconciliationComputed={visibleReconciliation}
+              hasClosedPeriods={hasClosedPeriods}
+              isLoadingLedger={Boolean(cloudStatus.isSyncing) && customers.length === 0}
+              archive={archive}
+              onUpdateCustomerField={handleUpdateCustomerField}
+              onUpdatePayment={handleUpdatePayment}
+              onUpdateRecon={handleUpdateRecon}
+              onDeleteCustomer={handleDeleteCustomer}
+              onOpenRenewCustomer={handleOpenRenewCustomer}
+              onOpenCustomerSheet={(cust) => setQuickSheetCustomer(cust)}
+              onOpenAddCustomerUnderVillage={handleOpenAddCustomerUnderVillage}
+              onMoveRow={handleMoveRow}
+              onUpdateWeekOneDate={handleUpdateWeekOneDate}
+              forceExpandAll={Boolean(tourUi)}
+              language={language}
+            />
+          )}
           </Suspense>
         ) : (
           <Suspense fallback={<TableSkeleton />}>
@@ -1325,6 +1427,7 @@ export default function App() {
               archive={archive}
               onRestore={handleRestoreArchived}
               onDeleteArchived={handleDeleteArchived}
+              language={language}
             />
           </Suspense>
         )}
@@ -1361,8 +1464,25 @@ export default function App() {
         setDeleteTargetCustomer={setDeleteTargetCustomer}
         customers={customers}
         handleConfirmDeleteCustomer={handleConfirmDeleteCustomer}
+        villages={villages}
+        language={language}
       />
       </WindowSlot>
+
+      {quickSheetCustomer && (
+        <WindowSlot fallback={null} onClose={() => setQuickSheetCustomer(null)}>
+          <CustomerQuickSheet
+            customer={customers.find(c => c._rowId === quickSheetCustomer._rowId) || quickSheetCustomer}
+            villageName={getCustomerVillageName(customers, quickSheetCustomer._rowId)}
+            villages={villages}
+            onClose={() => setQuickSheetCustomer(null)}
+            onMoveToVillage={handleMoveCustomerToVillage}
+            onOpenRenew={handleOpenRenewCustomer}
+            onDelete={handleDeleteCustomer}
+            language={language}
+          />
+        </WindowSlot>
+      )}
 
       {isPeriodsOpen && (
         <WindowSlot onClose={() => setIsPeriodsOpen(false)}>
@@ -1378,6 +1498,7 @@ export default function App() {
             onAddAdjustment={handleAddAdjustment}
             onDeleteAdjustment={handleDeleteAdjustment}
             userEmail={auth?.email || ''}
+            language={language}
           />
         </WindowSlot>
       )}
@@ -1398,7 +1519,9 @@ export default function App() {
             periodState={periodState}
             tenantClient={tenantClient}
             pendingCount={outbox.pendingCount + outbox.failedCount}
+            onFlushOutbox={outbox.flush}
             tenant={{ email: auth?.email, businessName: auth?.businessName, clientName: auth?.clientName }}
+            language={language}
           />
         </WindowSlot>
       )}
@@ -1411,6 +1534,7 @@ export default function App() {
             tenantClient={tenantClient}
             customers={customers}
             weeks={weeks}
+            language={language}
           />
         </WindowSlot>
       )}

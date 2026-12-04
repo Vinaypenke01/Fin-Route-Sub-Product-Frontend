@@ -1,12 +1,15 @@
-import React from 'react';
-import { LATEST_TENANT_VERSION } from '../config/tenantUpdates';
+import React, { useState } from 'react';
+import { Copy, Check } from 'lucide-react';
+import { LATEST_TENANT_VERSION, missingUpdatesFor, buildMissingUpdatesSql } from '../config/tenantUpdates';
 import { describeDbSize } from '../utils/dbSize';
 
 /**
- * Shows which tenant database update a tenant has applied.
+ * Shows which tenant database update a tenant has applied, exact missing script numbers,
+ * and a 1-click button to copy only the missing SQL updates.
  * info: { status: 'ok'|'no_key'|'unconfigured'|'error', version, message } | undefined (still loading)
  */
 export default function TenantVersionBadge({ info, onOpenGuide }) {
+  const [copied, setCopied] = useState(false);
   const base = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border';
 
   if (!info) {
@@ -49,14 +52,39 @@ export default function TenantVersionBadge({ info, onOpenGuide }) {
       </span>
     );
   }
+
+  const missing = missingUpdatesFor(v);
+  const missingNums = missing.map(u => String(u.version).padStart(3, '0')).join(', ');
+
+  const handleCopyMissing = (e) => {
+    e.stopPropagation();
+    const sql = buildMissingUpdatesSql(v);
+    if (!sql || !navigator.clipboard) return;
+    navigator.clipboard.writeText(sql);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onOpenGuide}
-      className={`${base} bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 cursor-pointer`}
-      title="Open the Tenant Setup Guide → Tenant database updates"
-    >
-      DB v{v} · update needed (latest v{LATEST_TENANT_VERSION})
-    </button>
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        onClick={onOpenGuide}
+        className={`${base} bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 cursor-pointer`}
+        title={`Missing updates: ${missingNums}. Click to open Setup Guide.`}
+      >
+        DB v{v} · Missing {missingNums}
+      </button>
+      <button
+        type="button"
+        onClick={handleCopyMissing}
+        className={`${base} ${copied ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'} cursor-pointer`}
+        title={`Copy combined SQL for missing update(s): ${missingNums}`}
+      >
+        {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+        <span>{copied ? 'Copied SQL' : 'Copy SQL'}</span>
+      </button>
+      {sizeBadge}
+    </span>
   );
 }

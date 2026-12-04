@@ -17,7 +17,8 @@ export function useLedgerCalculations({
   archive,
   adjustments = [],
   searchQuery = '',
-  statusFilter = 'all'
+  statusFilter = 'all',
+  villageFilter = 'all'
 }) {
   // Financial KPI Aggregations
   const {
@@ -66,14 +67,21 @@ export function useLedgerCalculations({
     return calculateReconciliation(weeks, customers, weeklyReconciliation, archive, adjustments);
   }, [weeks, customers, weeklyReconciliation, archive, adjustments]);
 
-  // Filtered customer list (handles village dividers and text search)
+  // Filtered customer list (handles village dividers, village filter, and text search)
   const filteredCustomers = useMemo(() => {
     const q = (searchQuery || '').toLowerCase().trim();
+    const vf = villageFilter || 'all';
+    let currentSectionId = '__general__';
+
     return (customers || []).filter(c => {
       if (c.isVillageDivider) {
+        currentSectionId = c._rowId || c.id || (c.villageName || c.name || '');
+        if (vf !== 'all' && currentSectionId !== vf) return false;
         if (!q) return true;
         return (c.villageName || c.name || '').toLowerCase().includes(q);
       }
+
+      if (vf !== 'all' && currentSectionId !== vf) return false;
 
       // Status filter
       const status = getCustomerStatus(c);
@@ -87,7 +95,7 @@ export function useLedgerCalculations({
       const id = (c.id || '').toLowerCase();
       return name.includes(q) || phone.includes(q) || id.includes(q);
     });
-  }, [customers, searchQuery, statusFilter]);
+  }, [customers, searchQuery, statusFilter, villageFilter]);
 
   return {
     totalCapitalDisbursed,

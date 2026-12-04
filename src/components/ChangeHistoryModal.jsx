@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { History, X, Search, Loader2, RefreshCw } from 'lucide-react';
 import { describeChange } from '../utils/changeLog';
+import { t } from '../utils/translations';
 
 /**
  * Operator view of the tenant's change history (who changed what, when).
  * Reads public.change_log (tenant update 003) with the operator's session.
  */
-export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, customers = [], weeks = [] }) {
+export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, customers = [], weeks = [], language = 'en' }) {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | loading | ready | missing | error
   const [error, setError] = useState('');
@@ -74,8 +75,8 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
               <History className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-slate-900 text-sm">Change history</h3>
-              <p className="text-[11px] text-slate-500">Every change to payments, customers, weeks and cash: who, what and when (latest 300).</p>
+              <h3 className="font-extrabold text-slate-900 text-sm">{t('historyView.title', language)}</h3>
+              <p className="text-[11px] text-slate-500">{t('historyView.sub', language)}</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -94,7 +95,7 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by customer, week, amount or person…"
+              placeholder={t('historyView.searchPlaceholder', language)}
               className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </label>
@@ -102,7 +103,7 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
 
         <div className="flex-1 overflow-y-auto p-4 text-sm">
           {status === 'loading' && (
-            <div className="flex items-center gap-2 text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading history…</div>
+            <div className="flex items-center gap-2 text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> {t('historyView.loading', language)}</div>
           )}
           {status === 'missing' && (
             <p className="text-slate-600">
@@ -113,7 +114,7 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
             <p className="text-red-700">Couldn&apos;t load history: {error}. Check your internet connection and try Refresh.</p>
           )}
           {status === 'ready' && items.length === 0 && (
-            <p className="text-slate-500">{query ? 'No changes match your search.' : 'No changes recorded yet.'}</p>
+            <p className="text-slate-500">{query ? t('historyView.noMatch', language) : t('historyView.empty', language)}</p>
           )}
           {status === 'ready' && items.length > 0 && (
             <ul className="space-y-2">

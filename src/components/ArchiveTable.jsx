@@ -1,15 +1,16 @@
 import React from 'react';
 import { formatDecimalINR } from '../utils/formatters';
 import { RotateCcw, Trash2 } from 'lucide-react';
+import { t } from '../utils/translations';
 
-export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived }) {
+export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived, language = 'en' }) {
   if (archive.length === 0) {
     return (
       <main data-tour="archive-table" className="flex-1 mx-4 sm:mx-6 mb-6 bg-white border border-slate-200 rounded-xl p-12 text-center shadow-xs">
         <div className="text-4xl mb-3">📦</div>
-        <h3 className="text-base font-bold text-slate-800">No Loans Archived Yet</h3>
+        <h3 className="text-base font-bold text-slate-800">{t('archiveView.emptyTitle', language)}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          When you complete a collection cycle or delete a customer, the records and reasons will be safely preserved here.
+          {t('archiveView.emptyDesc', language)}
         </p>
       </main>
     );
@@ -21,16 +22,16 @@ export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived
         <thead className="bg-[#F1F5F9] font-bold sticky top-0 z-20 border-b-2 border-[#CBD5E1] text-[#0F172A]">
           <tr>
             <th className="px-3 py-2.5 text-center w-[50px] border-r border-[#CBD5E1]">#</th>
-            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] w-[100px]">Date Archived</th>
-            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] w-[100px]">Customer ID</th>
-            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[140px]">Customer Name</th>
-            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[120px]">Village Name</th>
-            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">Payable Amount (₹)</th>
-            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">Total Repaid (₹)</th>
-            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">Final Balance (₹)</th>
-            <th className="px-3 py-2.5 text-center border-r border-[#CBD5E1] w-[100px]">Status</th>
-            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[160px]">Reason / Notes</th>
-            <th className="px-3 py-2.5 text-center w-[150px]">Actions</th>
+            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] w-[100px]">{t('archiveView.dateArchived', language)}</th>
+            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] w-[100px]">{t('table.id', language)}</th>
+            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[140px]">{t('table.name', language)}</th>
+            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[120px]">{t('table.village', language)}</th>
+            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">{t('archiveView.payable', language)}</th>
+            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">{t('archiveView.totalRepaid', language)}</th>
+            <th className="px-3 py-2.5 text-right border-r border-[#CBD5E1] w-[110px]">{t('archiveView.finalBalance', language)}</th>
+            <th className="px-3 py-2.5 text-center border-r border-[#CBD5E1] w-[100px]">{t('table.status', language)}</th>
+            <th className="px-3 py-2.5 text-left border-r border-[#CBD5E1] min-w-[160px]">{t('archiveView.reasonNotes', language)}</th>
+            <th className="px-3 py-2.5 text-center w-[150px]">{t('table.actions', language)}</th>
           </tr>
         </thead>
         <tbody>
@@ -88,7 +89,7 @@ export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived
                       title="Restore customer back to active tracker"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>Restore</span>
+                      <span>{t('archiveView.restore', language)}</span>
                     </button>
                     {onDeleteArchived && (
                       <button
@@ -98,7 +99,7 @@ export default function ArchiveTable({ archive = [], onRestore, onDeleteArchived
                         title="Permanently remove from archive"
                       >
                         <Trash2 className="w-3 h-3" />
-                        <span>Delete</span>
+                        <span>{t('actions.delete', language)}</span>
                       </button>
                     )}
                   </div>

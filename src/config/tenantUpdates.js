@@ -59,3 +59,19 @@ export const TENANT_UPDATES = [
 ];
 
 export const LATEST_TENANT_VERSION = TENANT_UPDATES.reduce((max, u) => Math.max(max, u.version), 0);
+
+/** Returns the ordered list of tenant update entries not yet applied (> currentVersion). */
+export function missingUpdatesFor(currentVersion = 0) {
+  const v = Number(currentVersion) || 0;
+  return TENANT_UPDATES.filter(u => u.version > v).sort((a, b) => a.version - b.version);
+}
+
+/** Concatenates only the missing SQL scripts in order, ready to run in the tenant SQL Editor. */
+export function buildMissingUpdatesSql(currentVersion = 0) {
+  const missing = missingUpdatesFor(currentVersion);
+  if (!missing.length) return '';
+  return missing
+    .map(u => `-- ============================================================\n-- Update ${String(u.version).padStart(3, '0')}: ${u.title} (${u.file})\n-- ============================================================\n${u.sql.trim()}`)
+    .join('\n\n');
+}
+

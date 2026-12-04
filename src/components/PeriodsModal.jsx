@@ -3,6 +3,7 @@ import { CalendarRange, X, Lock, FileDown, FileSpreadsheet, FileJson, Loader2, P
 import { formatDecimalINR, parseDate } from '../utils/formatters';
 import { isWeekClosed, getOpenWeeks } from '../utils/periods';
 import { periodFileUrl } from '../services/periodClose';
+import { t } from '../utils/translations';
 
 const KIND_LABELS = {
   payment: 'Payment correction',
@@ -42,6 +43,7 @@ export default function PeriodsModal({
   onAddAdjustment,
   onDeleteAdjustment,
   userEmail = '',
+  language = 'en',
 }) {
   const periods = useMemo(() => [...(periodState?.periods || [])].sort((a, b) => b.periodNo - a.periodNo), [periodState?.periods]);
   const adjustments = periodState?.adjustments || [];
@@ -149,8 +151,8 @@ export default function PeriodsModal({
               <CalendarRange className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-slate-900 text-sm">Periods</h3>
-              <p className="text-[11px] text-slate-500">Saved reports of closed periods, the full cash book, and corrections.</p>
+              <h3 className="font-extrabold text-slate-900 text-sm">{t('periodsView.title', language)}</h3>
+              <p className="text-[11px] text-slate-500">{t('periodsView.sub', language)}</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer" aria-label="Close">
@@ -159,12 +161,12 @@ export default function PeriodsModal({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 px-4 pt-3" data-tour="periods-tabs">
-          <Tab active={tab === 'periods'} onClick={() => setTab('periods')}>Previous periods ({periods.length})</Tab>
-          <Tab active={tab === 'cash'} onClick={() => setTab('cash')}>Cash book</Tab>
-          <Tab active={tab === 'adjust'} onClick={() => setTab('adjust')}>Corrections ({adjustments.length})</Tab>
+          <Tab active={tab === 'periods'} onClick={() => setTab('periods')}>{t('periodsView.prevPeriods', language, { count: periods.length })}</Tab>
+          <Tab active={tab === 'cash'} onClick={() => setTab('cash')}>{t('periodsView.cashBook', language)}</Tab>
+          <Tab active={tab === 'adjust'} onClick={() => setTab('adjust')}>{t('periodsView.corrections', language, { count: adjustments.length })}</Tab>
           {onOpenClosePeriod && (
             <button type="button" data-tour="periods-close" onClick={onOpenClosePeriod} className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-              <Lock className="w-3.5 h-3.5" /> Close current period
+              <Lock className="w-3.5 h-3.5" /> {t('periodsView.closeCurrent', language)}
             </button>
           )}
         </div>
@@ -173,14 +175,14 @@ export default function PeriodsModal({
           {tab === 'periods' && (
             <>
               <div className="flex flex-wrap items-end gap-3 text-xs">
-                <label className="font-semibold text-slate-700">From month
+                <label className="font-semibold text-slate-700">{t('periodsView.fromMonth', language)}
                   <input type="month" value={fromMonth} onChange={e => setFromMonth(e.target.value)} className="mt-1 block border border-slate-300 rounded-lg px-2 py-1" />
                 </label>
-                <label className="font-semibold text-slate-700">To month
+                <label className="font-semibold text-slate-700">{t('periodsView.toMonth', language)}
                   <input type="month" value={toMonth} onChange={e => setToMonth(e.target.value)} className="mt-1 block border border-slate-300 rounded-lg px-2 py-1" />
                 </label>
                 {(fromMonth || toMonth) && (
-                  <button type="button" onClick={() => { setFromMonth(''); setToMonth(''); }} className="px-2 py-1 text-indigo-700 font-semibold cursor-pointer">Clear</button>
+                  <button type="button" onClick={() => { setFromMonth(''); setToMonth(''); }} className="px-2 py-1 text-indigo-700 font-semibold cursor-pointer">{t('periodsView.clear', language)}</button>
                 )}
               </div>
               {fileError && (
@@ -189,7 +191,7 @@ export default function PeriodsModal({
                 </div>
               )}
               {filteredPeriods.length === 0 ? (
-                <p className="text-slate-500 text-xs">{periods.length ? 'No period in that range.' : 'No period has been closed yet.'}</p>
+                <p className="text-slate-500 text-xs">{periods.length ? t('periodsView.noRange', language) : t('periodsView.noPeriods', language)}</p>
               ) : (
                 <ul className="space-y-2">
                   {filteredPeriods.map(p => (

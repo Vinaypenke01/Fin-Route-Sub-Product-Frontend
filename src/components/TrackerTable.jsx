@@ -1,7 +1,45 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Trash2, Phone } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Trash2, Info, ChevronDown, ChevronRight } from 'lucide-react';
 import { formatDecimalINR, formatINR, getCustomerTotalPaid, getCustomerBalance, getCustomerStatus, parseDate, formatDateDMY, toIsoDate } from '../utils/formatters';
 import { t } from '../utils/translations';
+
+// Controlled reconciliation numeric input so server reloads update visible values reliably
+function EditableReconInput({ value, placeholder = '0', allowBlankNull = false, onSave, className = '', title = '' }) {
+  const toText = (v) => (v === null || v === undefined || v === '' || (!allowBlankNull && Number(v) === 0)) ? '' : String(v);
+  const [text, setText] = useState(() => toText(value));
+
+  useEffect(() => {
+    setText(toText(value));
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const commit = () => {
+    const trimmed = text.trim();
+    const parsed = allowBlankNull ? (trimmed === '' ? null : Number(trimmed)) : (Number(trimmed) || 0);
+    const prevNorm = allowBlankNull ? (value === null || value === undefined || value === '' ? null : Number(value)) : (Number(value) || 0);
+    if (parsed !== prevNorm) {
+      onSave(parsed);
+    }
+  };
+
+  return (
+    <input
+      type="number"
+      value={text}
+      placeholder={placeholder}
+      title={title}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') {
+          setText(toText(value));
+          e.currentTarget.blur();
+        }
+      }}
+      className={className}
+    />
+  );
+}
 
 // Clean editable header cell for Week 1 Date (triggers cascading date updates to all subsequent weeks)
 function EditableWeekOneHeader({ date, onSave }) {
@@ -391,6 +429,7 @@ export default function TrackerTable({
   onUpdateRecon,
   onDeleteCustomer,
   onOpenRenewCustomer,
+  onOpenCustomerSheet,
   onOpenAddCustomerUnderVillage,
   onMoveRow,
   onUpdateWeekOneDate,
@@ -399,12 +438,38 @@ export default function TrackerTable({
   hasClosedPeriods = false,
   // First load on a device with nothing saved yet: say so instead of "no records"
   isLoadingLedger = false,
+  forceExpandAll = false,
   language = 'en'
 }) {
   const mainScrollRef = useRef(null);
   const mainTableRef = useRef(null);
   const floatingHeaderRef = useRef(null);
   const [floatingHeader, setFloatingHeader] = useState({ visible: false, left: 0, width: 0, tableWidth: 0 });
+  const [collapsedVillages, setCollapsedVillages] = useState({});
+
+  const toggleVillageCollapse = (rowId) => {
+    if (!rowId) return;
+    setCollapsedVillages(prev => ({ ...prev, [rowId]: !prev[rowId] }));
+  };
+
+  // Precompute per-village summary stats (customer count, paid, balance)
+  const villageSummaries = useMemo(() => {
+    const map = {};
+    let currentDividerId = null;
+    customers.forEach(c => {
+      if (c.isVillageDivider) {
+        currentDividerId = c._rowId || c.id;
+        if (currentDividerId) map[currentDividerId] = { count: 0, paid: 0, balance: 0 };
+        return;
+      }
+      if (currentDividerId && map[currentDividerId]) {
+        map[currentDividerId].count += 1;
+        map[currentDividerId].paid += getCustomerTotalPaid(c);
+        map[currentDividerId].balance += getCustomerBalance(c);
+      }
+    });
+    return map;
+  }, [customers]);
 
   // Monitor scroll on window and resize to synchronize floating sticky header
   useEffect(() => {
@@ -544,19 +609,39 @@ export default function TrackerTable({
                 </td>
               </tr>
             ) : (
-              customers.map((cust, index) => {
+              (() => {
+                let activeVillageDividerId = null;
+                return customers.map((cust, index) => {
               if (cust.isVillageDivider) {
+                activeVillageDividerId = cust._rowId || cust.id;
+                const isCollapsed = !forceExpandAll && Boolean(collapsedVillages[activeVillageDividerId]);
+                const vStats = villageSummaries[activeVillageDividerId] || { count: 0, paid: 0, balance: 0 };
                 return (
                   <tr key={cust._rowId || `divider-${index}`} data-tour="village-row" className="bg-[#EEF2FF] border-t-2 border-b border-[#C7D2FE] font-bold">
-                    {/* Village Icon in # column */}
-                    <td className="sticky left-0 z-10 bg-[#EEF2FF] border-r border-[#C7D2FE] px-2 py-1.5 text-center text-base hidden sm:table-cell select-none">
-                      🏡
+                    {/* Collapse/Expand + Village Icon in # column */}
+                    <td className="sticky left-0 z-10 bg-[#EEF2FF] border-r border-[#C7D2FE] px-1.5 py-1.5 text-center text-base hidden sm:table-cell select-none">
+                      <button
+                        type="button"
+                        onClick={() => toggleVillageCollapse(activeVillageDividerId)}
+                        className="inline-flex items-center justify-center p-0.5 rounded hover:bg-indigo-200/70 text-indigo-700 cursor-pointer"
+                        title={isCollapsed ? 'Expand village section' : 'Collapse village section'}
+                      >
+                        {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
                     </td>
 
                     {/* Village Name with Editable Input in Customer Name Column */}
                     <td className="sticky left-0 sm:left-[50px] z-20 bg-[#EEF2FF] border-r-2 border-[#C7D2FE] px-2 py-1 font-telugu text-sm font-extrabold text-[#3730A3] sticky-shadow">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-black text-indigo-500 tracking-wider uppercase">VILLAGE:</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleVillageCollapse(activeVillageDividerId)}
+                          className="sm:hidden p-0.5 rounded hover:bg-indigo-200/70 text-indigo-700 cursor-pointer shrink-0"
+                          aria-label={isCollapsed ? 'Expand village' : 'Collapse village'}
+                        >
+                          {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        </button>
+                        <span className="text-[10px] font-black text-indigo-500 tracking-wider uppercase shrink-0">🏡</span>
                         <EditableTextCell
                           initialValue={cust.villageName || cust.name || ''}
                           onSave={(trimmed) => onUpdateCustomerField(cust._rowId, 'name', trimmed)}
@@ -566,12 +651,20 @@ export default function TrackerTable({
                       </div>
                     </td>
 
-                    {/* Spanning Section with Add Customer Here, Reorder, and Delete Buttons */}
+                    {/* Spanning Section with Subtotals, Add Customer Here, Reorder, and Delete Buttons */}
                     <td colSpan={weeks.length + 9} className="px-3 py-1.5 bg-[#EEF2FF]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-indigo-600 hidden md:inline">
-                          ━━ Customer Village Section ━━
-                        </span>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 text-[11px] font-bold text-indigo-900">
+                          <span className="px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-700">
+                            {vStats.count} {language === 'te' ? 'కస్టమర్లు' : 'customers'}
+                          </span>
+                          <span className="text-emerald-700 hidden sm:inline">
+                            {t('table.paid', language)}: {formatINR(vStats.paid)}
+                          </span>
+                          <span className="text-red-700 hidden sm:inline">
+                            {t('table.balance', language)}: {formatINR(vStats.balance)}
+                          </span>
+                        </div>
                         <div className="flex items-center gap-1.5 ml-auto">
                           <button
                             type="button"
@@ -614,6 +707,9 @@ export default function TrackerTable({
               }
 
               runningSerial += 1;
+              if (!forceExpandAll && activeVillageDividerId && collapsedVillages[activeVillageDividerId]) {
+                return null;
+              }
               const currentSerial = runningSerial;
               const totalPaid = getCustomerTotalPaid(cust);
               const balance = getCustomerBalance(cust);
@@ -630,12 +726,25 @@ export default function TrackerTable({
                     {currentSerial}
                   </td>
 
-                  {/* 2. Customer Name (Telugu Font, Pinned Freeze Pane) */}
+                  {/* 2. Customer Name (Telugu Font, Pinned Freeze Pane) + Quick Info Sheet Trigger */}
                   <td className="sticky left-0 sm:left-[50px] z-20 bg-inherit border-r-2 border-[#CBD5E1] px-2 py-1 font-telugu text-sm font-semibold text-[#0F172A] sticky-shadow">
-                    <EditableTextCell
-                      initialValue={cust.name}
-                      onSave={(val) => onUpdateCustomerField(cust._rowId, 'name', val)}
-                    />
+                    <div className="flex items-center gap-1">
+                      <EditableTextCell
+                        initialValue={cust.name}
+                        onSave={(val) => onUpdateCustomerField(cust._rowId, 'name', val)}
+                      />
+                      {onOpenCustomerSheet && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCustomerSheet(cust)}
+                          className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors shrink-0 cursor-pointer"
+                          title={language === 'te' ? 'కస్టమర్ వివరాలు & చర్యలు' : 'Customer details & quick actions'}
+                          aria-label={language === 'te' ? 'కస్టమర్ వివరాలు' : 'Customer details'}
+                        >
+                          <Info className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </td>
 
                   {/* 3. Customer ID (In front of Amount Disbursed) */}
@@ -805,16 +914,28 @@ export default function TrackerTable({
                     {formatDecimalINR(balance)}
                   </td>
 
-                  {/* 8. Summary: Status */}
+                  {/* 8. Summary: Status + Direct Renew Action when Paid Off */}
                   <td className="border-r border-[#CBD5E1] px-2 py-1.5 text-center">
-                    <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide ${status === 'Paid Off'
-                          ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
-                          : 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
-                        }`}
-                    >
-                      {status === 'Paid Off' ? t('status.paidOff', language) : t('status.active', language)}
-                    </span>
+                    <div className="flex flex-col items-center gap-1">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide ${status === 'Paid Off'
+                            ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
+                            : 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
+                          }`}
+                      >
+                        {status === 'Paid Off' ? t('status.paidOff', language) : t('status.active', language)}
+                      </span>
+                      {status === 'Paid Off' && onOpenRenewCustomer && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenRenewCustomer(cust)}
+                          className="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                          title={`Archive & Renew ${cust.name}`}
+                        >
+                          📦 {language === 'te' ? 'పునరుద్ధరించు' : 'Renew'}
+                        </button>
+                      )}
+                    </div>
                   </td>
 
                   {/* 9. Metadata: Phone (Editable with Quick Call & WhatsApp Reminder Link) */}
@@ -910,7 +1031,8 @@ export default function TrackerTable({
                   </td>
                 </tr>
               );
-            })
+            });
+              })()
           )}
           </tbody>
 
@@ -1000,16 +1122,12 @@ export default function TrackerTable({
 
                 return (
                   <td key={`prev-${w.id}`} className="border-r border-[#E2E8F0] px-1 py-1 text-right">
-                    <input
-                      type="number"
-                      defaultValue={hasCustom ? recon.prevCash : ''}
+                    <EditableReconInput
+                      value={hasCustom ? recon.prevCash : null}
+                      allowBlankNull={true}
                       placeholder={formatDecimalINR(weekData?.prevCash || 0)}
-                      onBlur={(e) => {
-                        const val = e.target.value.trim() === '' ? null : Number(e.target.value);
-                        onUpdateRecon(w.id, val, recon.expenses, recon.amountGiven, recon.salaries);
-                      }}
-                      className={`w-full text-right px-1.5 py-1 rounded text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 ${hasCustom ? 'text-blue-700 bg-blue-50/50 font-bold' : 'text-[#0F172A] bg-transparent'
-                        }`}
+                      onSave={(val) => onUpdateRecon(w.id, val, recon.expenses, recon.amountGiven, recon.salaries)}
+                      className={`w-full text-right px-1.5 py-1 rounded text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 ${hasCustom ? 'text-blue-700 bg-blue-50/50 font-bold' : 'text-[#0F172A] bg-transparent'}`}
                     />
                   </td>
                 );
@@ -1050,14 +1168,10 @@ export default function TrackerTable({
                 const recon = weeklyReconciliation[w.id] || {};
                 return (
                   <td key={`exp-${w.id}`} className="border-r border-[#E2E8F0] px-1 py-1 text-right">
-                    <input
-                      type="number"
-                      defaultValue={recon.expenses || ''}
+                    <EditableReconInput
+                      value={recon.expenses}
                       placeholder="0"
-                      onBlur={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        onUpdateRecon(w.id, recon.prevCash, val, recon.amountGiven, recon.salaries);
-                      }}
+                      onSave={(val) => onUpdateRecon(w.id, recon.prevCash, val, recon.amountGiven, recon.salaries)}
                       className="w-full text-right px-1.5 py-1 rounded text-sm text-red-600 font-bold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent hover:bg-slate-100"
                     />
                   </td>
@@ -1080,14 +1194,10 @@ export default function TrackerTable({
                 const recon = weeklyReconciliation[w.id] || {};
                 return (
                   <td key={`giv-${w.id}`} className="border-r border-[#E2E8F0] px-1 py-1 text-right">
-                    <input
-                      type="number"
-                      defaultValue={recon.amountGiven || ''}
+                    <EditableReconInput
+                      value={recon.amountGiven}
                       placeholder="0"
-                      onBlur={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        onUpdateRecon(w.id, recon.prevCash, recon.expenses, val, recon.salaries);
-                      }}
+                      onSave={(val) => onUpdateRecon(w.id, recon.prevCash, recon.expenses, val, recon.salaries)}
                       className="w-full text-right px-1.5 py-1 rounded text-sm text-blue-600 font-bold focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent hover:bg-slate-100"
                     />
                   </td>
@@ -1110,16 +1220,12 @@ export default function TrackerTable({
                 const recon = weeklyReconciliation[w.id] || {};
                 return (
                   <td key={`sal-${w.id}`} className="border-r border-[#E2E8F0] px-1 py-1 text-right">
-                    <input
-                      type="number"
-                      defaultValue={recon.salaries || ''}
+                    <EditableReconInput
+                      value={recon.salaries}
                       placeholder="0"
-                      onBlur={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        onUpdateRecon(w.id, recon.prevCash, recon.expenses, recon.amountGiven, val);
-                      }}
-                      className="w-full text-right px-1.5 py-1 rounded text-sm text-purple-700 font-bold focus:outline-none focus:ring-1 focus:ring-purple-500 bg-transparent hover:bg-slate-100"
                       title={`Salaries for ${w.label}`}
+                      onSave={(val) => onUpdateRecon(w.id, recon.prevCash, recon.expenses, recon.amountGiven, val)}
+                      className="w-full text-right px-1.5 py-1 rounded text-sm text-purple-700 font-bold focus:outline-none focus:ring-1 focus:ring-purple-500 bg-transparent hover:bg-slate-100"
                     />
                   </td>
                 );

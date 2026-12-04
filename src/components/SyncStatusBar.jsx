@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CloudOff, AlertTriangle, RefreshCw, ChevronDown, ChevronUp, Trash2, Loader2 } from 'lucide-react';
+import { t } from '../utils/translations';
 
 function useSecondsUntil(timestamp) {
   const [now, setNow] = useState(() => Date.now());
@@ -24,6 +25,7 @@ export default function SyncStatusBar({
   entries = [],
   onRetry,
   onDiscard,
+  language = 'en',
 }) {
   const [open, setOpen] = useState(false);
   const seconds = useSecondsUntil(nextRetryAt);
@@ -37,13 +39,13 @@ export default function SyncStatusBar({
 
   let headline;
   if (authBlocked) {
-    headline = `${pendingCount} change(s) can't be sent: please log out and sign in again. They are kept on this device.`;
+    headline = t('sync.authBlocked', language, { count: pendingCount });
   } else if (failedCount > 0) {
-    headline = `${failedCount} change(s) could not be saved and need your attention.`;
+    headline = t('sync.failed', language, { count: failedCount });
   } else if (isSending) {
-    headline = `Saving ${pendingCount} change(s)…`;
+    headline = t('sync.sending', language, { count: pendingCount });
   } else {
-    headline = `${pendingCount} change(s) waiting for internet. They are kept on this device and will be sent automatically.`;
+    headline = t('sync.waiting', language, { count: pendingCount });
   }
 
   return (
@@ -59,7 +61,7 @@ export default function SyncStatusBar({
           )}
           <span className="font-semibold flex-1 min-w-[200px]">{headline}</span>
           {!isSending && seconds !== null && !hasProblem && (
-            <span className="text-[11px] opacity-80">Next try in {seconds}s</span>
+            <span className="text-[11px] opacity-80">{t('sync.nextTry', language, { seconds })}</span>
           )}
           {!isSending && (
             <button
@@ -68,7 +70,7 @@ export default function SyncStatusBar({
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-current/20 font-bold cursor-pointer hover:bg-white/70"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Try now</span>
+              <span>{t('sync.tryNow', language)}</span>
             </button>
           )}
           <button
@@ -77,7 +79,7 @@ export default function SyncStatusBar({
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-semibold cursor-pointer hover:bg-white/60"
             aria-expanded={open}
           >
-            <span>{open ? 'Hide' : 'Details'}</span>
+            <span>{open ? t('sync.hide', language) : t('sync.details', language)}</span>
             {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>

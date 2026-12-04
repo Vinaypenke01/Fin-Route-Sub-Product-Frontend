@@ -12,7 +12,9 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showForgot, setShowForgot] = useState(false);
-  const [consentGiven, setConsentGiven] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(() => {
+    try { return localStorage.getItem('FINROUTE_TERMS_ACCEPTED') === '1'; } catch { return false; }
+  });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -63,6 +65,7 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
     try {
       const res = await authenticateTenant(trimmedEmail, trimmedPw);
       if (res?.success) {
+        try { localStorage.setItem('FINROUTE_TERMS_ACCEPTED', '1'); } catch { /* ignore */ }
         await onLoginSuccess({
           email: trimmedEmail,
           clientName: res.clientName || 'Valued Partner',
@@ -143,6 +146,8 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
             </div>
             <input
               type="email"
+              name="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -177,6 +182,8 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);

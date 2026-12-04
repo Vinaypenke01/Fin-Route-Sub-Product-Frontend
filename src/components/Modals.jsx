@@ -25,13 +25,14 @@ function useModalAccessibility(isOpen, onClose) {
 }
 
 // 1A. ADD CUSTOMER MODAL (Strictly dedicated to registering a customer loan)
-export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContext = null, weeks = [] }) {
+export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContext = null, villages = [], existingIds = [], weeks = [], language = 'en' }) {
   useModalAccessibility(isOpen, onClose);
 
   const [name, setName] = useState('');
   const [disbursed, setDisbursed] = useState('');
   const [originalAmount, setOriginalAmount] = useState('');
   const [startWeekId, setStartWeekId] = useState('');
+  const [selectedVillageRowId, setSelectedVillageRowId] = useState('');
   const [phone, setPhone] = useState('');
   const [disbursedDate, setDisbursedDate] = useState(new Date().toLocaleDateString('en-GB'));
   const datePickerRef = useRef(null);
@@ -40,9 +41,27 @@ export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContex
     if (isOpen && weeks.length > 0) {
       setStartWeekId(weeks[weeks.length - 1]?.id || weeks[0]?.id || 'week_1');
     }
-  }, [isOpen, weeks]);
+    if (isOpen) {
+      setSelectedVillageRowId(villageContext?.rowId || '');
+    }
+  }, [isOpen, weeks, villageContext?.rowId]);
 
   if (!isOpen) return null;
+
+  const generateNextCustomerId = () => {
+    const used = new Set((existingIds || []).map(x => String(x || '').toUpperCase()));
+    let maxNum = 100;
+    used.forEach(id => {
+      const m = /^CUST-(\d+)$/.exec(id);
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    });
+    let candidate = `CUST-${maxNum + 1}`;
+    while (used.has(candidate)) {
+      maxNum++;
+      candidate = `CUST-${maxNum + 1}`;
+    }
+    return candidate;
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -51,18 +70,20 @@ export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContex
     const numDisb = Number(disbursed) || 0;
     const numOrig = originalAmount !== '' ? (Number(originalAmount) || 0) : numDisb;
     const selectedStartWeek = startWeekId || weeks[weeks.length - 1]?.id || weeks[0]?.id || 'week_1';
+    const targetRowId = selectedVillageRowId || villageContext?.rowId || null;
+    const pickedVillage = villages.find(v => v.rowId === targetRowId);
 
     onAddCustomer({
-      id: `CUST-${Math.floor(100 + Math.random() * 900)}`,
+      id: generateNextCustomerId(),
       name: name.trim(),
-      villageName: villageContext?.name || '',
+      villageName: pickedVillage?.name || villageContext?.name || '',
       disbursed: numDisb,
       originalAmount: numOrig,
       startWeekId: selectedStartWeek,
       phone: phone.trim(),
       disbursedDate: disbursedDate.trim(),
       payments: {}
-    }, villageContext?.rowId || null);
+    }, targetRowId);
 
     setName('');
     setDisbursed('');
@@ -125,6 +146,26 @@ export function AddCustomerModal({ isOpen, onClose, onAddCustomer, villageContex
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-telugu font-semibold"
             />
           </div>
+
+          {villages.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {language === 'te' ? 'గ్రామం ఎంచుకోండి (ఐచ్ఛికం)' : 'Assign to Village (Optional)'}
+              </label>
+              <select
+                value={selectedVillageRowId}
+                onChange={(e) => setSelectedVillageRowId(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold font-telugu bg-white cursor-pointer"
+              >
+                <option value="">{language === 'te' ? 'చివరలో చేర్చు (గ్రామం లేదు)' : 'Add at end (No village section)'}</option>
+                {villages.map(v => (
+                  <option key={v.rowId} value={v.rowId}>
+                    🏡 {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

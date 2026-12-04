@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Lock, X, Loader2, AlertTriangle, CheckCircle2, FileDown, FileSpreadsheet, FileJson } from 'lucide-react';
+import { Lock, X, Loader2, AlertTriangle, CheckCircle2, FileDown, FileSpreadsheet, FileJson, RefreshCw } from 'lucide-react';
 import { formatDecimalINR } from '../utils/formatters';
 import { buildPeriodReport, getPeriodDue, openPeriodStartIndex } from '../utils/periods';
 import { closePeriod } from '../services/periodClose';
@@ -39,7 +39,9 @@ export default function ClosePeriodModal({
   periodState,
   tenantClient,
   pendingCount = 0,
+  onFlushOutbox,
   tenant = {},
+  language = 'en',
 }) {
   const periods = periodState?.periods || [];
   const startIndex = openPeriodStartIndex(weeks, periods);
@@ -51,6 +53,7 @@ export default function ClosePeriodModal({
   const [step, setStep] = useState('');
   const [error, setError] = useState('');
   const [outcome, setOutcome] = useState(null);
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
 
   useEffect(() => {
@@ -213,11 +216,30 @@ export default function ClosePeriodModal({
               </div>
 
               {/* Blocking problems */}
-              {blockers.map(b => (
-                <div key={b} className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                  <AlertTriangle className="w-4 h-4 shrink-0" /> <span>{b}</span>
-                </div>
-              ))}
+              {blockers.map(b => {
+                const isPendingBlocker = pendingCount > 0 && b.includes('have not reached the server');
+                return (
+                  <div key={b} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                    <div className="flex items-start gap-2 flex-1 min-w-[200px]">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> <span>{b}</span>
+                    </div>
+                    {isPendingBlocker && onFlushOutbox && online && (
+                      <button
+                        type="button"
+                        disabled={isSyncingNow}
+                        onClick={async () => {
+                          setIsSyncingNow(true);
+                          try { await onFlushOutbox(); } finally { setIsSyncingNow(false); }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                      >
+                        {isSyncingNow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                        <span>{language === 'te' ? 'ఇప్పుడే సింక్ చేయండి' : 'Sync now & continue'}</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
               {error && (
                 <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                   <AlertTriangle className="w-4 h-4 shrink-0" /> <span>Not closed: {error}</span>
