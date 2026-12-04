@@ -108,9 +108,10 @@ function ContactForm({ c }) {
 
 // The phone shows a real screenshot of the customer table (sample data) at
 // phone width: public/landing/ledger-phone.png (732 x 854, 2x).
-function PhoneLedger({ t }) {
+function PhoneLedger({ t, lang = 'en' }) {
+  const [screenView, setScreenView] = React.useState('overview'); // 'overview' | 'ledger'
   return (
-    <div className="relative mx-auto w-[252px] sm:w-[268px] h-[515px] sm:h-[545px] drop-shadow-[0_28px_45px_rgba(15,23,42,0.28)]">
+    <div className="relative mx-auto w-[252px] sm:w-[268px] h-[525px] sm:h-[555px] drop-shadow-[0_28px_45px_rgba(15,23,42,0.28)]">
       {/* Side hardware buttons */}
       <span className="absolute -left-[3px] top-[104px] w-[3px] h-8 rounded-l bg-slate-700" aria-hidden="true" />
       <span className="absolute -left-[3px] top-[146px] w-[3px] h-8 rounded-l bg-slate-700" aria-hidden="true" />
@@ -138,10 +139,32 @@ function PhoneLedger({ t }) {
             </div>
           </div>
 
+          {/* Interactive in-phone screen switcher (Overview vs Customer Ledger) */}
+          <div className="grid grid-cols-2 gap-1 px-2.5 py-1 bg-slate-100 border-y border-slate-200 text-[9.5px] font-bold shrink-0">
+            <button
+              type="button"
+              onClick={() => setScreenView('overview')}
+              className={`py-1 rounded-md transition-colors cursor-pointer ${
+                screenView === 'overview' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {lang === 'te' ? 'డాష్‌బోర్డ్' : 'Dashboard'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScreenView('ledger')}
+              className={`py-1 rounded-md transition-colors cursor-pointer ${
+                screenView === 'ledger' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {lang === 'te' ? 'వారపు పట్టిక' : 'Customer Ledger'}
+            </button>
+          </div>
+
           {/* Live mobile app screenshot */}
           <div className="flex-1 min-h-0 overflow-hidden bg-white lp-row-in" style={{ '--d': '600ms' }}>
             <img
-              src="/landing/app-mobile-screen.png"
+              src={screenView === 'overview' ? '/landing/app-mobile-screen.png' : '/landing/ledger-phone.png'}
               alt={t.phone.alt}
               className="block w-full h-full object-cover object-top"
               loading="eager"
@@ -294,9 +317,9 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
   const rootRef = React.useRef(null);
   React.useEffect(() => { trackEvent('visit', 'landing', { once: true }); }, []);
   const [scrolled, setScrolled] = React.useState(false);
-  const [activeFeature, setActiveFeature] = React.useState('collect');
   const [activeStep, setActiveStep] = React.useState(0);
   const [showAllFaq, setShowAllFaq] = React.useState(false);
+  const highlights = t.sections.flatMap(s => s.items.map(([title]) => title));
 
   // Scroll reveal: mark elements with data-shown once they come on screen.
   React.useEffect(() => {
@@ -434,7 +457,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
           <div data-reveal="zoom" style={{ '--d': '250ms' }} className="relative">
             <div className="absolute inset-0 m-auto w-72 h-72 rounded-full border-2 border-dashed border-indigo-200 lp-spin-slow" aria-hidden="true" />
             <div className="lp-float">
-              <PhoneLedger t={t} />
+              <PhoneLedger t={t} lang={lang} />
             </div>
             {/* Floating highlight chips around the phone */}
             <div className="hidden sm:flex absolute top-8 -left-2 lg:-left-10 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-emerald-700 shadow-xl shadow-emerald-900/10 ring-1 ring-emerald-100 lp-float-sm">
@@ -463,70 +486,55 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
         </div>
       </section>
 
-      {/* Trust & capability comparison bar (replaces scrolling marquee) */}
-      <div className="bg-slate-900 text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs font-bold">
-          <div className="flex items-center gap-2 text-slate-300">
-            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>{lang === 'te' ? 'కాగితపు నోట్‌బుక్స్ & గజిబిజి షీట్లు వద్దు' : 'No paper notebooks or messy spreadsheets'}</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {t.sections.map(s => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => { setActiveFeature(s.id); scrollTo('features'); }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{s.eyebrow}</span>
-              </button>
-            ))}
-          </div>
+      {/* Highlight Marquee: Continuous scrolling strip of feature pills */}
+      <div className="lp-marquee-wrap relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 lp-gradient-bg text-white py-3.5" aria-hidden="true">
+        <div className="lp-marquee flex w-max gap-3">
+          {[...highlights, ...highlights].map((h, i) => (
+            <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 ring-1 ring-white/20 px-4 py-1.5 text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" /> {h}
+            </span>
+          ))}
         </div>
       </div>
 
-      {/* Features: Interactive Tabbed Bento Showcase */}
-      <section id="features" className="scroll-mt-16 bg-slate-50/70">
-        {(() => {
-          const current = t.sections.find(s => s.id === activeFeature) || t.sections[0];
-          const Visual = VISUALS[current.id];
-          return (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-              {/* Tab selector pills */}
-              <div className="flex flex-wrap items-center justify-center gap-2 mb-10" role="tablist" aria-label={t.nav.features}>
-                {t.sections.map(s => {
-                  const active = s.id === current.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setActiveFeature(s.id)}
-                      className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-                        active
-                          ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/15 -translate-y-0.5'
-                          : 'bg-white text-slate-600 hover:text-slate-900 ring-1 ring-slate-200 hover:ring-slate-300'
-                      }`}
-                    >
-                      {s.eyebrow}
-                    </button>
-                  );
-                })}
-              </div>
+      {/* Features: Alternating Feature Rows + Quick-Jump Bar */}
+      <section id="features" className="scroll-mt-16">
+        <div className="bg-slate-900 text-white border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-center sm:justify-between gap-2.5 text-xs font-bold">
+            <span className="text-slate-300">
+              {lang === 'te' ? 'ప్రతి విభాగానికి నేరుగా వెళ్ళండి:' : 'Jump to capability:'}
+            </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {t.sections.map(s => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => scrollTo(`feature-${s.id}`)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/15 px-3 py-1 text-xs font-bold text-white transition-colors cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{s.eyebrow}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
-              {/* Active feature split card */}
-              <div key={current.id} className="rounded-3xl bg-white border border-slate-200 shadow-xl shadow-slate-200/60 p-6 sm:p-10 lg:p-12 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-                <div>
-                  <p className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest ${ACCENTS[current.id]}`}>
-                    <span className="w-6 h-0.5 rounded-full bg-current" aria-hidden="true" />{current.eyebrow}
+        {t.sections.map((s, i) => {
+          const Visual = VISUALS[s.id];
+          const flip = i % 2 === 1;
+          return (
+            <div key={s.id} id={`feature-${s.id}`} className={`scroll-mt-24 ${i % 2 ? 'bg-slate-50' : 'bg-white'}`}>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+                <div className={flip ? 'lg:order-2' : ''}>
+                  <p data-reveal="up" className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest ${ACCENTS[s.id]}`}>
+                    <span className="w-6 h-0.5 rounded-full bg-current" aria-hidden="true" />{s.eyebrow}
                   </p>
-                  <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{current.title}</h2>
-                  <ul className="mt-6 grid sm:grid-cols-1 gap-3.5">
-                    {current.items.map(([title, text]) => (
-                      <li key={title} className="flex gap-3 rounded-xl bg-slate-50/80 border border-slate-100 px-3.5 py-3 hover:border-slate-200 transition-colors">
-                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${ACCENTS[current.id]}`} />
+                  <h2 data-reveal="up" style={{ '--d': '80ms' }} className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 leading-tight">{s.title}</h2>
+                  <ul className="mt-6 space-y-3.5">
+                    {s.items.map(([title, text], j) => (
+                      <li key={title} data-reveal={flip ? 'right' : 'left'} style={{ '--d': `${120 + j * 90}ms` }} className="group flex gap-3 rounded-xl bg-slate-50/70 hover:bg-white border border-slate-100 hover:border-slate-200 hover:shadow-md hover:shadow-slate-200/60 px-3.5 py-2.5 transition-all">
+                        <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 transition-transform group-hover:scale-110 ${ACCENTS[s.id]}`} />
                         <div>
                           <p className="text-sm font-bold text-slate-900">{title}</p>
                           <p className="mt-0.5 text-sm text-slate-600 leading-relaxed">{text}</p>
@@ -535,16 +543,16 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
                     ))}
                   </ul>
                 </div>
-                <div className="relative">
-                  <div className={`absolute inset-0 -m-3 sm:-m-6 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[current.id]} rotate-1`} aria-hidden="true" />
-                  <div className="relative">
+                <div data-reveal={flip ? 'left' : 'right'} style={{ '--d': '150ms' }} className={`relative ${flip ? 'lg:order-1' : ''}`}>
+                  <div className={`absolute inset-0 -m-3 sm:-m-6 rounded-[2rem] bg-gradient-to-br ${BACKDROPS[s.id]} transition-transform duration-500 ${flip ? '-rotate-2' : 'rotate-2'}`} aria-hidden="true" />
+                  <div className="relative lp-lift">
                     <Visual t={t} />
                   </div>
                 </div>
               </div>
             </div>
           );
-        })()}
+        })}
 
         {/* Run by FinRoute: one compact strip */}
         <div className="bg-white border-t border-slate-200">
