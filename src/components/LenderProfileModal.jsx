@@ -33,6 +33,7 @@ export default function LenderProfileModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isEditing || isSaving) return;
     if (!form.businessName.trim()) return;
     setIsSaving(true);
     try {
@@ -201,6 +202,7 @@ export default function LenderProfileModal({
             {isEditing ? (
               <>
                 <button
+                  key="btn-cancel"
                   type="button"
                   onClick={() => {
                     setForm({
@@ -217,6 +219,7 @@ export default function LenderProfileModal({
                   {isTe ? 'రద్దు' : 'Cancel'}
                 </button>
                 <button
+                  key="btn-save"
                   type="submit"
                   disabled={isSaving}
                   className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -228,6 +231,7 @@ export default function LenderProfileModal({
             ) : (
               <>
                 <button
+                  key="btn-close"
                   type="button"
                   onClick={onClose}
                   className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
@@ -235,8 +239,12 @@ export default function LenderProfileModal({
                   {isTe ? 'మూసివేయండి' : 'Close'}
                 </button>
                 <button
+                  key="btn-edit"
                   type="button"
-                  onClick={() => setIsEditing(true)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setIsEditing(true);
+                  }}
                   className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
