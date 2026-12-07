@@ -12,6 +12,8 @@ ALTER TABLE public.tenant_settings
   ADD COLUMN IF NOT EXISTS collection_day text DEFAULT 'Weekly',
   ADD COLUMN IF NOT EXISTS notes text;
 
-INSERT INTO public.finroute_schema_version (version)
-VALUES (8)
+INSERT INTO public.finroute_schema_version (version, name)
+VALUES (8, 'lender profile and collection day')
 ON CONFLICT (version) DO NOTHING;
+
+SELECT max(version) AS current_version FROM public.finroute_schema_version;
