@@ -232,6 +232,13 @@ export async function fetchTenantLedgerData(client) {
       months: Number(settings?.period_months) || 4,
       kept: Number(settings?.periods_kept) || 3,
     },
+    lenderProfile: {
+      businessName: settings?.business_name || '',
+      lenderName: settings?.lender_name || '',
+      phone: settings?.phone || '',
+      collectionDay: settings?.collection_day || '',
+      notes: settings?.notes || '',
+    },
     weeklyReconciliation: formattedRecon,
     archive: formattedArchive,
     villages: villages || [],
@@ -661,4 +668,32 @@ export async function deleteTenantAdjustment(client, id) {
   const { error } = await client.from('adjustments').delete().eq('id', id);
   if (error) throw error;
   return { success: true };
+}
+
+/**
+ * Save lender profile & collection day to tenant_settings (Update 008).
+ * Returns { success: true, dbSaved: boolean }.
+ */
+export async function saveTenantLenderProfile(client, profile) {
+  if (!client) return { success: true, dbSaved: false };
+  const payload = {
+    business_name: profile.businessName || null,
+    lender_name: profile.lenderName || null,
+    phone: profile.phone || null,
+    collection_day: profile.collectionDay || 'Weekly',
+    notes: profile.notes || null,
+  };
+  const { data: existing } = await client.from('tenant_settings').select('id').limit(1).maybeSingle();
+  const query = existing?.id
+    ? client.from('tenant_settings').update(payload).eq('id', existing.id)
+    : client.from('tenant_settings').insert([{ id: 1, ...payload }]);
+  const { error } = await query;
+  if (error) {
+    // Gracefully fall back if 008_lender_profile.sql hasn't been applied on an older tenant DB
+    if (error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist/i.test(error.message || '')) {
+      return { success: true, dbSaved: false };
+    }
+    throw error;
+  }
+  return { success: true, dbSaved: true };
 }

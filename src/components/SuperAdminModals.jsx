@@ -832,7 +832,7 @@ export default function SuperAdminModals({
                 <label className="block text-slate-700 font-semibold mb-1">Business Title</label>
                 <input
                   type="text"
-                  placeholder="FinRoute Collect - Sunday Ledger"
+                  placeholder="FinRoute Collect - Weekly Ledger"
                   value={newBusinessName}
                   onChange={(e) => setNewBusinessName(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"

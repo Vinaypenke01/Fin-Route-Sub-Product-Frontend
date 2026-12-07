@@ -61,7 +61,7 @@ export default function Toolbar({
             </button>
           </div>
 
-          {/* Table vs Sunday Quick-Collect Toggle */}
+          {/* Table vs Quick-Collect Toggle */}
           {activeTab === 'tracker' && setTrackerViewMode && (
             <div className="inline-flex items-center bg-indigo-50 border border-indigo-200/80 p-0.5 rounded-xl">
               <button
@@ -83,7 +83,7 @@ export default function Toolbar({
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-indigo-700 hover:bg-indigo-100/70'
                 }`}
-                title={language === 'te' ? 'ఆదివారం వేగంగా వసూళ్లు నమోదు చేయడానికి' : 'Enter this Sunday’s collections quickly'}
+                title={language === 'te' ? 'ఈ వారం వసూళ్లు వేగంగా నమోదు చేయడానికి' : 'Enter this week’s collections quickly'}
               >
                 <Zap className="w-3 h-3" />
                 <span>{language === 'te' ? 'త్వరిత వసూలు' : 'Quick Collect'}</span>

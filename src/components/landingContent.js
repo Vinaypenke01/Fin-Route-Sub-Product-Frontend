@@ -8,7 +8,7 @@ export const LANDING_TEXT = {
     nav: { features: 'Features', data: 'Your data', how: 'How it works', faq: 'Questions', contact: 'Contact', signIn: 'Partner Sign In' },
     hero: {
       badge: 'A private database for every business',
-      title1: 'The Sunday collection ledger',
+      title1: 'The weekly collection ledger',
       title2: 'for microfinance routes',
       sub: 'Record weekly payments village by village, see every balance instantly, settle the week\'s cash and close each 4-month period with a report you keep. Saved on the phone first, so nothing is lost when the signal drops.',
       cta: 'Open Collection Portal',
@@ -25,10 +25,10 @@ export const LANDING_TEXT = {
     sections: [
       {
         id: 'collect',
-        eyebrow: 'Sunday collections',
+        eyebrow: 'Weekly collections',
         title: 'A ledger that works the way your route does',
         items: [
-          ['Village-wise weekly ledger', 'Customers grouped by village in your route order, one column per Sunday; dates fill in automatically.'],
+          ['Village-wise weekly ledger', 'Customers grouped by village in your route order, one column per collection week; dates fill in automatically.'],
           ['Telugu and English', 'Names in Telugu script, the app in either language, exports that open correctly in Excel.'],
           ['Balances worked out for you', 'Paid, balance and status for every customer, and route totals, updated as you type.'],
           ['Renewals and archive', 'Renew a loan and the old cycle stays visible while the new balance starts fresh.'],
@@ -112,11 +112,11 @@ export const LANDING_TEXT = {
     },
     how: {
       eyebrow: 'How it works',
-      title: 'From Sunday collection to a closed period',
+      title: 'From collection day to a closed period',
       steps: [
-        ['Collect on Sunday', 'Open the route, tap each customer\'s cell and enter the amount. It is saved on the phone at once, even without signal.'],
+        ['Collect on your route day', 'Open the route, tap each customer\'s cell and enter the amount. It is saved on the phone at once, even without signal.'],
         ['It reaches your database', 'As soon as there is a connection, changes go to your private database in order. "All changes saved" confirms it.'],
-        ['Settle the cash', 'Enter expenses, new loans and salaries. Net cash in hand is worked out and carried into next Sunday.'],
+        ['Settle the cash', 'Enter expenses, new loans and salaries. Net cash in hand is worked out and carried into next week.'],
         ['Close every 4 months', 'Review the period, close it, and its reports are saved for good. The screen starts fresh from the next week.'],
       ],
     },
@@ -169,7 +169,7 @@ export const LANDING_TEXT = {
     nav: { features: 'లక్షణాలు', data: 'మీ డేటా', how: 'ఎలా పనిచేస్తుంది', faq: 'ప్రశ్నలు', contact: 'సంప్రదించండి', signIn: 'భాగస్వామి లాగిన్' },
     hero: {
       badge: 'ప్రతి వ్యాపారానికి ప్రత్యేక ప్రైవేట్ డేటాబేస్',
-      title1: 'ఆదివారం వసూళ్ల లెడ్జర్',
+      title1: 'వారపు వసూళ్ల లెడ్జర్',
       title2: 'మైక్రోఫైనాన్స్ రూట్ల కోసం',
       sub: 'గ్రామాల వారీగా వారపు చెల్లింపులు నమోదు చేయండి, ప్రతి బాకీని వెంటనే చూడండి, వారం నగదు లెక్క తేల్చండి, ప్రతి 4 నెలల కాలాన్ని నివేదికతో ముగించండి. ముందుగా ఫోన్‌లోనే సేవ్ అవుతుంది, కాబట్టి సిగ్నల్ పోయినా ఏదీ కోల్పోరు.',
       cta: 'వసూళ్ల పోర్టల్ తెరవండి',
@@ -186,7 +186,7 @@ export const LANDING_TEXT = {
     sections: [
       {
         id: 'collect',
-        eyebrow: 'ఆదివారం వసూళ్లు',
+        eyebrow: 'వారపు వసూళ్లు',
         title: 'మీ రూట్ పనిచేసే విధంగానే పనిచేసే లెడ్జర్',
         items: [
           ['గ్రామాల వారీగా వారపు లెడ్జర్', 'మీ రూట్ క్రమంలో గ్రామాల వారీగా కస్టమర్లు, ప్రతి ఆదివారానికి ఒక కాలమ్; తేదీలు ఆటోమేటిక్‌గా నిండుతాయి.'],
@@ -273,9 +273,9 @@ export const LANDING_TEXT = {
     },
     how: {
       eyebrow: 'ఎలా పనిచేస్తుంది',
-      title: 'ఆదివారం వసూలు నుండి కాలం ముగింపు వరకు',
+      title: 'వసూలు నుండి కాలం ముగింపు వరకు',
       steps: [
-        ['ఆదివారం వసూలు చేయండి', 'రూట్ తెరిచి, ప్రతి కస్టమర్ సెల్‌ను తాకి మొత్తం నమోదు చేయండి. సిగ్నల్ లేకున్నా వెంటనే ఫోన్‌లో సేవ్ అవుతుంది.'],
+        ['మీ వసూలు రోజున నమోదు చేయండి', 'రూట్ తెరిచి, ప్రతి కస్టమర్ సెల్‌ను తాకి మొత్తం నమోదు చేయండి. సిగ్నల్ లేకున్నా వెంటనే ఫోన్‌లో సేవ్ అవుతుంది.'],
         ['మీ డేటాబేస్‌కు చేరుతుంది', 'కనెక్షన్ రాగానే మార్పులు క్రమంగా మీ ప్రైవేట్ డేటాబేస్‌కు వెళ్తాయి. "అన్ని మార్పులు సేవ్ అయ్యాయి" అని నిర్ధారిస్తుంది.'],
         ['నగదు లెక్క తేల్చండి', 'ఖర్చులు, కొత్త లోన్లు, జీతాలు నమోదు చేయండి. చేతిలో నికర నగదు లెక్కించి వచ్చే ఆదివారానికి తీసుకెళ్తుంది.'],
         ['ప్రతి 4 నెలలకు ముగించండి', 'కాలాన్ని సమీక్షించి ముగించండి; దాని నివేదికలు శాశ్వతంగా భద్రం. తర్వాతి వారం నుండి స్క్రీన్ కొత్తగా మొదలవుతుంది.'],

@@ -19,7 +19,7 @@ export default function LoadingScreen({ message = 'Initializing secure session..
           FinRoute Collect
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          A FinRoute Product • Sunday Collections & Ledger
+          A FinRoute Product • Weekly Collections & Ledger
         </p>
 
         {/* Progress pill */}

@@ -14,7 +14,7 @@ import { normalizeCustomers, getCustomerVillageName } from './utils/customerNorm
 import { useTrackerSync } from './hooks/useTrackerSync';
 import { exportTrackerToCSV } from './utils/exportCSV';
 import { getSavedLanguage, setSavedLanguage } from './utils/translations';
-import { getTenantClient } from './services/tenantDatabaseService';
+import { getTenantClient, saveTenantLenderProfile } from './services/tenantDatabaseService';
 import { useOutbox } from './hooks/useOutbox';
 import SyncStatusBar from './components/SyncStatusBar';
 import { getTourProgress } from './components/tour/tourProgress';
@@ -36,6 +36,7 @@ const ChangeHistoryModal = lazyWithRetry(() => import('./components/ChangeHistor
 const ClosePeriodModal = lazyWithRetry(() => import('./components/ClosePeriodModal'));
 const PeriodsModal = lazyWithRetry(() => import('./components/PeriodsModal'));
 const ChangePasswordModal = lazyWithRetry(() => import('./components/ChangePasswordModal'));
+const LenderProfileModal = lazyWithRetry(() => import('./components/LenderProfileModal'));
 const GuidedTour = lazyWithRetry(() => import('./components/tour/GuidedTour'));
 const QuickCollectView = lazyWithRetry(() => import('./components/QuickCollectView'));
 const CustomerQuickSheet = lazyWithRetry(() => import('./components/CustomerQuickSheet'));
@@ -278,6 +279,15 @@ export default function App() {
   const [periodSnoozeUntil, setPeriodSnoozeUntil] = useState(0);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
+  const [isLenderProfileOpen, setIsLenderProfileOpen] = useState(false);
+  const [lenderProfileOverrides, setLenderProfileOverrides] = useState(() => {
+    try {
+      const raw = localStorage.getItem('FINROUTE_LENDER_PROFILE');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [renewTargetCustomer, setRenewTargetCustomer] = useState(null);
   const [villageContext, setVillageContext] = useState(null);
@@ -1325,7 +1335,9 @@ export default function App() {
         isGeneratingPDF={isGeneratingPDF}
         onExportCSV={handleExportCSV}
         onLogout={handleUserLogout}
-        clientName={auth?.clientName}
+        clientName={lenderProfileOverrides.businessName || auth?.clientName}
+        collectionDay={lenderProfileOverrides.collectionDay ?? auth?.collectionDay ?? ''}
+        onOpenLenderProfile={auth?.isSupabaseTenant ? () => setIsLenderProfileOpen(true) : undefined}
         isSupabaseTenant={Boolean(auth?.isSupabaseTenant)}
         language={language}
         onLanguageChange={handleLanguageChange}
@@ -1410,6 +1422,7 @@ export default function App() {
               onOpenRenewCustomer={handleOpenRenewCustomer}
               onOpenAddCustomerUnderVillage={handleOpenAddCustomerUnderVillage}
               language={language}
+              collectionDay={lenderProfileOverrides.collectionDay ?? auth?.collectionDay ?? ''}
             />
           ) : (
             <TrackerTable
@@ -1548,6 +1561,33 @@ export default function App() {
             customers={customers}
             weeks={weeks}
             language={language}
+          />
+        </WindowSlot>
+      )}
+
+      {isLenderProfileOpen && (
+        <WindowSlot onClose={() => setIsLenderProfileOpen(false)}>
+          <LenderProfileModal
+            profile={{
+              businessName: lenderProfileOverrides.businessName || auth?.businessName || auth?.clientName || '',
+              lenderName: lenderProfileOverrides.lenderName || '',
+              phone: lenderProfileOverrides.phone || '',
+              collectionDay: lenderProfileOverrides.collectionDay ?? auth?.collectionDay ?? '',
+              notes: lenderProfileOverrides.notes || '',
+            }}
+            email={auth?.email || ''}
+            language={language}
+            onClose={() => setIsLenderProfileOpen(false)}
+            onSave={async (updated) => {
+              try {
+                await saveTenantLenderProfile(tenantClient, updated);
+                setLenderProfileOverrides(updated);
+                try { localStorage.setItem('FINROUTE_LENDER_PROFILE', JSON.stringify(updated)); } catch { /* ignore */ }
+                addToast(language === 'te' ? 'లెండర్ వివరాలు సేవ్ చేయబడ్డాయి.' : 'Lender details saved.', 'success');
+              } catch (err) {
+                addToast(`Could not save lender details: ${err?.message || err}`, 'error');
+              }
+            }}
           />
         </WindowSlot>
       )}

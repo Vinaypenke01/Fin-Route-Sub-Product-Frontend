@@ -168,7 +168,8 @@ export default function QuickCollectView({
   onOpenCustomerSheet,
   onOpenRenewCustomer,
   onOpenAddCustomerUnderVillage,
-  language = 'en'
+  language = 'en',
+  collectionDay = ''
 }) {
   const [selectedWeekId, setSelectedWeekId] = useState(() => weeks[weeks.length - 1]?.id || '');
   const inputRefs = useRef(new Map());
@@ -263,7 +264,9 @@ export default function QuickCollectView({
           <Calendar className="w-4 h-4 shrink-0 opacity-90" />
           <div>
             <div className="text-[10px] uppercase tracking-wider font-bold text-blue-100">
-              {language === 'te' ? 'ఆదివారం త్వరిత వసూలు' : 'Sunday Quick Collect'}
+              {language === 'te'
+                ? (collectionDay ? `${collectionDay} త్వరిత వసూలు` : 'వారపు త్వరిత వసూలు')
+                : (collectionDay ? `${collectionDay} Quick Collect` : 'Weekly Quick Collect')}
             </div>
             <div className="text-sm font-extrabold">
               {activeWeek?.label} {activeWeek?.date ? `(${activeWeek.date})` : ''}

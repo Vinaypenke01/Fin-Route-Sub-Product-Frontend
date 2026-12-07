@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { HelpCircle, UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound, CalendarRange, ChevronDown } from 'lucide-react';
+import { HelpCircle, UserPlus, CalendarPlus, CalendarMinus, Archive, FileDown, LogOut, Loader2, FileSpreadsheet, History, DatabaseBackup, KeyRound, CalendarRange, ChevronDown, Building2 } from 'lucide-react';
 import { t, AVAILABLE_LANGUAGES } from '../utils/translations';
 
 export default function Header({
@@ -19,6 +19,8 @@ export default function Header({
   onExportCSV,
   onLogout,
   clientName = '',
+  collectionDay = '',
+  onOpenLenderProfile,
   isSupabaseTenant = false,
   language = 'en',
   onLanguageChange,
@@ -52,28 +54,48 @@ export default function Header({
     <header ref={headerRef} className="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-xs relative z-30">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         {/* FinRoute Brand Section */}
-        <div className="flex items-center gap-3" data-tour="brand">
-          <a
-            href="https://fin-route.site/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block hover:opacity-90 transition-opacity shrink-0"
-            title="Visit FinRoute"
-          >
-            <img
-              src="/finroute_logo.png"
-              alt="FinRoute Logo"
-              className="h-8 sm:h-9 w-auto object-contain"
-            />
-          </a>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0" data-tour="brand">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+            <a
+              href="https://fin-route.site/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block hover:opacity-90 transition-opacity shrink-0"
+              title="Visit FinRoute"
+            >
+              <img
+                src="/finroute_logo.png"
+                alt="FinRoute Logo"
+                className="h-7 sm:h-9 w-auto object-contain"
+              />
+            </a>
+            {isSupabaseTenant && cloudStatus?.text && (
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="save-status"
+                data-tour="save-status"
+                className={`sm:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                  cloudStatus.error || cloudStatus.connected === false
+                    ? 'bg-red-50 text-red-700 border-red-200'
+                    : cloudStatus.isSyncing
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                }`}
+                title={cloudStatus.error || cloudStatus.text}
+              >
+                {cloudStatus.text}
+              </span>
+            )}
+          </div>
           <div className="h-7 w-[1px] bg-slate-200 hidden sm:block shrink-0" />
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight">
+              <h1 className="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight">
                 FinRoute Collect
               </h1>
               <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs select-none"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs select-none"
                 title={
                   isSupabaseTenant
                     ? cloudStatus?.error
@@ -112,7 +134,7 @@ export default function Header({
                   aria-live="polite"
                   data-testid="save-status"
                   data-tour="save-status"
-                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                  className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                     cloudStatus.error || cloudStatus.connected === false
                       ? 'bg-red-50 text-red-700 border-red-200'
                       : cloudStatus.isSyncing
@@ -125,13 +147,24 @@ export default function Header({
                 </span>
               )}
               {clientName && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  🏢 {clientName}
-                </span>
+                onOpenLenderProfile ? (
+                  <button
+                    type="button"
+                    onClick={onOpenLenderProfile}
+                    className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 transition-colors cursor-pointer"
+                    title={language === 'te' ? 'లెండర్ వివరాలు చూడండి / మార్చండి' : 'View or edit lender details'}
+                  >
+                    🏢 {clientName}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    🏢 {clientName}
+                  </span>
+                )
               )}
             </div>
             <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
-              A FinRoute Product • Sunday Collections & Ledger
+              A FinRoute Product • {collectionDay ? `${collectionDay} Collections & Ledger` : 'Weekly Collections & Ledger'}
             </p>
           </div>
         </div>
@@ -272,6 +305,17 @@ export default function Header({
               >
                 {isDownloadingBackup ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <DatabaseBackup className="w-3.5 h-3.5 text-slate-600" />}
                 <span>{language === 'te' ? 'బ్యాకప్' : 'My data'}</span>
+              </button>
+            )}
+
+            {onOpenLenderProfile && (
+              <button
+                onClick={runAndClose(onOpenLenderProfile)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                title={language === 'te' ? 'లెండర్ వివరాలు చూడండి మరియు మార్చండి' : 'View and edit lender details'}
+              >
+                <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                <span>{language === 'te' ? 'లెండర్ వివరాలు' : 'Lender Details'}</span>
               </button>
             )}
 

@@ -27,7 +27,7 @@ export default function Footer() {
             <div>
               <p className="font-bold text-slate-800 text-sm">FinRoute Collect</p>
               <p className="text-[11px] text-slate-500">
-                A FinRoute Microfinance Product • Sunday Collections & Ledger System
+                A FinRoute Microfinance Product • Weekly Collections & Ledger System
               </p>
             </div>
           </div>

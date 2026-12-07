@@ -45,7 +45,7 @@ test('admin login page is reachable', async ({ page }) => {
 test('landing page switches to Telugu and back', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'తెలుగు' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('ఆదివారం వసూళ్ల లెడ్జర్');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('వారపు వసూళ్ల లెడ్జర్');
   await expect(page.getByRole('button', { name: 'భాగస్వామి లాగిన్' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'EN' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('The Sunday collection ledger');
