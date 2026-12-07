@@ -1,5 +1,7 @@
 # GitHub Actions Visibility in Super Admin Panel — Implementation Plan & Guide
 
+> **Status:** **Completed (code implemented & `GITHUB_ACTIONS_TOKEN` secret set; run `npx supabase functions deploy admin-tenants --project-ref ubhwoicsjmxslggltvaa` to go live).**
+
 ## Goal
 Show live status and run history for all GitHub Actions workflows (`CI`, `E2E smoke tests`, `Nightly tenant backups`, `Supabase Keep-Alive & Database Health Heartbeat`) directly inside the **Super Admin Panel**, without exposing any GitHub tokens in the browser.
 

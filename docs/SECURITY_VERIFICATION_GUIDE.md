@@ -1,5 +1,7 @@
 # Security fixes: verification guide (M0 → M2 step 3)
 
+> **Status:** **Reference Guide** (manual security verification checklist for M0 → M2).
+
 Use this to confirm each fix works in the real system. Work top to bottom; each
 section assumes the one before it passed. Tick the boxes as you go.
 

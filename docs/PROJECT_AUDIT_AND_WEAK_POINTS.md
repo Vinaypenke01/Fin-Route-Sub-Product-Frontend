@@ -1,5 +1,6 @@
 # FinRoute Collect — Complete Project Audit & Weak Points
 
+> **Status:** **Mostly Completed** (UX Phases 1–4 and Security Hardening Phases 1–4 implemented; remaining items are optional/deferred).
 > **Repository:** `Fin-Route-Sub-Product-Frontend`  
 > **Stack:** React 19, Vite 8, Tailwind CSS v4, Supabase (Master + Per-Tenant PostgreSQL), Netlify, Vitest, Playwright
 

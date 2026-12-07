@@ -1,5 +1,7 @@
 # Restoring a tenant backup
 
+> **Status:** **Reference Guide** (operational runbook — no code changes required).
+
 Use this when a tenant's data was deleted or damaged, or to move a tenant to a
 new Supabase project.
 

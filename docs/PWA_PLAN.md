@@ -1,6 +1,6 @@
 # FinRoute Collect as an installable web app (PWA): plan
 
-Status: **plan, not built.**
+> **Status:** **Completed** (manifest, icons, build-time `sw.js` with kill switch, update bar, install button, Netlify cache headers, offline sign-in guard, unit tests & Playwright offline E2E passing; manual phone check on Deploy Preview pending).
 
 ## Goal
 

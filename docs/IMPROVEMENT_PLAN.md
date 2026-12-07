@@ -1,5 +1,7 @@
 # FinRoute Collect: reliability & product improvement plan
 
+> **Status:** **Completed** (Phases 0–7 implemented: tenant DB versioning, offline outbox, single-device session, change history, nightly backups, password change, monitoring & tests).
+
 Scope agreed on 2026-11-23. **Out of scope (by decision):** multiple logins per
 business, and safer week deletion.
 

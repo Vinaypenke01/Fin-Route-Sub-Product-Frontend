@@ -1,5 +1,6 @@
 # FinRoute Collect — Security Hardening Implementation Plan
 
+> **Status:** **Partially Implemented** (Phases 1–4 completed & Edge Functions deployed: CSP/HSTS headers, per-IP login rate limiting, `tenant_auth_required = true` default, `period-reports` bucket limits. Phase 5 optional env/CORS tightening skipped by user choice).
 > **Purpose:** Address the remaining partial/medium-risk security gaps identified against the 10-point security checklist without breaking existing operator, offline outbox, PDF/CSV export, or Super-Admin flows.
 
 ---

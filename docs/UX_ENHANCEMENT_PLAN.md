@@ -1,5 +1,6 @@
 # UX & Workflow Enhancements — Detailed Implementation Plan
 
+> **Status:** **Completed** (Phases 1–4 implemented: mobile Header consolidation, `QuickCollectView`, `CustomerQuickSheet`, login & `ClosePeriodModal` sync recovery, and `tests/uxEnhancements.test.js`).
 > **Source:** [PROJECT_AUDIT_AND_WEAK_POINTS.md](file:///c:/Fin-Route-Sub-Product-Frontend/docs/PROJECT_AUDIT_AND_WEAK_POINTS.md) (Section: *UX & Workflow Enhancements*)  
 > **Goal:** Make daily Sunday collection workflows, customer onboarding, and admin operations faster and simpler—especially on mobile phones—without breaking existing `data-tour` hooks, offline outbox sync, or E2E selectors.
 
