@@ -898,3 +898,23 @@ export async function getScheduledJobsStatus() {
     return { success: false, message: await edgeErrorMessage(err, 'Could not check the scheduled jobs.') };
   }
 }
+
+/** Super-Admin: list recent GitHub Actions workflow runs via admin-tenants proxy. */
+export async function getGithubActionsRuns(limit = 25) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'get_github_actions', { limit });
+    return res?.success ? res : { success: false, message: res?.message || 'Could not load GitHub Actions.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not load GitHub Actions.') };
+  }
+}
+
+/** Super-Admin: fetch job and step details for a single GitHub Actions run. */
+export async function getGithubActionJobs(runId) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'get_github_action_jobs', { runId });
+    return res?.success ? res : { success: false, message: res?.message || 'Could not load run jobs.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not load run jobs.') };
+  }
+}

@@ -1149,6 +1149,100 @@ serve(withCors(async (req: Request) => {
         return jsonResponse({ success: true, message: 'Health check logs cleared.' });
       }
 
+      // ------------------------------------------------------------------------
+      // 14. GITHUB ACTIONS: list recent workflow runs & job steps (server-side PAT)
+      // ------------------------------------------------------------------------
+      case 'get_github_actions': {
+        const token = (Deno.env.get('GITHUB_ACTIONS_TOKEN') || '').trim();
+        const repo = (Deno.env.get('GITHUB_REPO') || 'Vinaypenke01/Fin-Route-Sub-Product-Frontend').trim();
+        if (!token) {
+          return jsonResponse({ success: true, configured: false, repo, runs: [] });
+        }
+        if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+          return errorResponse('Invalid GITHUB_REPO configuration.', 500);
+        }
+
+        const perPage = Math.min(Math.max(Number(payload.limit) || 25, 1), 50);
+        const ghRes = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=${perPage}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'FinRoute-Admin-Panel',
+          },
+        });
+        if (!ghRes.ok) {
+          const text = await ghRes.text();
+          return errorResponse(`GitHub API error (${ghRes.status}): ${text.slice(0, 200)}`, 502);
+        }
+        const ghJson = await ghRes.json();
+        const runs = (ghJson.workflow_runs || []).map((r: any) => {
+          const startMs = Date.parse(r.run_started_at || r.created_at || '');
+          const endMs = Date.parse(r.updated_at || '');
+          const durationSec = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
+            ? Math.round((endMs - startMs) / 1000)
+            : null;
+          return {
+            id: r.id,
+            name: r.name || 'Workflow',
+            runNumber: r.run_number ?? null,
+            event: r.event || 'unknown',
+            status: r.status || 'unknown',
+            conclusion: r.conclusion || null,
+            branch: r.head_branch || null,
+            commitMessage: String(r.head_commit?.message || '').split('\n')[0].slice(0, 120),
+            actor: r.actor?.login || null,
+            createdAt: r.created_at || null,
+            updatedAt: r.updated_at || null,
+            durationSec,
+            htmlUrl: r.html_url || null,
+          };
+        });
+        return jsonResponse({ success: true, configured: true, repo, runs });
+      }
+
+      case 'get_github_action_jobs': {
+        const token = (Deno.env.get('GITHUB_ACTIONS_TOKEN') || '').trim();
+        const repo = (Deno.env.get('GITHUB_REPO') || 'Vinaypenke01/Fin-Route-Sub-Product-Frontend').trim();
+        const runId = Number(payload.runId);
+        if (!token) return jsonResponse({ success: true, configured: false, jobs: [] });
+        if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+          return errorResponse('Invalid GITHUB_REPO configuration.', 500);
+        }
+        if (!Number.isInteger(runId) || runId <= 0) {
+          return errorResponse('Invalid runId.', 400);
+        }
+
+        const ghRes = await fetch(`https://api.github.com/repos/${repo}/actions/runs/${runId}/jobs?per_page=30`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'FinRoute-Admin-Panel',
+          },
+        });
+        if (!ghRes.ok) {
+          const text = await ghRes.text();
+          return errorResponse(`GitHub API error (${ghRes.status}): ${text.slice(0, 200)}`, 502);
+        }
+        const ghJson = await ghRes.json();
+        const jobs = (ghJson.jobs || []).map((j: any) => ({
+          id: j.id,
+          name: j.name || 'Job',
+          status: j.status || 'unknown',
+          conclusion: j.conclusion || null,
+          startedAt: j.started_at || null,
+          completedAt: j.completed_at || null,
+          steps: (j.steps || []).map((s: any) => ({
+            number: s.number,
+            name: s.name || 'Step',
+            status: s.status || 'unknown',
+            conclusion: s.conclusion || null,
+          })),
+        }));
+        return jsonResponse({ success: true, configured: true, jobs });
+      }
+
       default:
         return errorResponse(`Unsupported administration action: "${action}".`, 400);
     }

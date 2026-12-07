@@ -38,8 +38,10 @@ import {
   Pencil,
   UserPlus,
   Trash2,
-  ShieldCheck
+  ShieldCheck,
+  Terminal
 } from 'lucide-react';
+import GithubActionsTab from './admin/GithubActionsTab';
 import {
   authenticateSuperAdmin,
   getSuperAdminSession,
@@ -855,6 +857,18 @@ export default function SuperAdminPanel({ onBackToApp }) {
             </button>
 
             <button
+              onClick={() => setActiveAdminTab('actions')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+                activeAdminTab === 'actions'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <Terminal className="w-4 h-4 text-blue-500" />
+              <span>GitHub Actions</span>
+            </button>
+
+            <button
               onClick={() => setActiveAdminTab('analytics')}
               data-testid="admin-analytics-tab"
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
@@ -1251,6 +1265,10 @@ export default function SuperAdminPanel({ onBackToApp }) {
             }}
           />
         </Suspense>
+      </ErrorBoundary>
+    ) : activeAdminTab === 'actions' ? (
+      <ErrorBoundary variant="section" key="actions">
+        <GithubActionsTab />
       </ErrorBoundary>
     ) : activeAdminTab === 'logs' ? (
       /* Keep-Alive & Database Health Logs Section */
