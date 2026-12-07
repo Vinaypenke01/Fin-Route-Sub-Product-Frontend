@@ -21,6 +21,8 @@ import { getTourProgress } from './components/tour/tourProgress';
 import { trackEvent } from './services/siteAnalytics';
 import { reportError } from './services/errorReporter';
 import { getDeviceSessionId } from './services/deviceSession';
+import { usePwa } from './hooks/usePwa';
+import PwaUpdateBar from './components/PwaUpdateBar';
 
 // Lazy-loaded components for optimal initial bundle and performance
 const LoginScreen = lazyWithRetry(() => import('./components/LoginScreen'));
@@ -347,6 +349,8 @@ export default function App() {
     });
   };
 
+  const pwa = usePwa();
+
   // Header status reflects unsent changes first, then the database connection
   const headerCloudStatus = outbox.failedCount > 0
     ? { ...cloudStatus, connected: false, isSyncing: false, text: `${outbox.failedCount} change(s) need attention` }
@@ -367,8 +371,13 @@ export default function App() {
     if (!auth?.isSupabaseTenant || !auth?.tenantAuthRequired || !tenantClient) return;
     let cancelled = false;
     isLoggingOutRef.current = false;
-    tenantClient.auth.getSession().then(({ data }) => {
-      if (!cancelled && !data?.session && !isLoggingOutRef.current) {
+    tenantClient.auth.getSession().then(({ data, error }) => {
+      if (cancelled || isLoggingOutRef.current) return;
+      // Offline PWA launch: never force logout when the device has no network
+      if (typeof navigator !== 'undefined' && navigator.onLine === false && (error || !data?.session)) {
+        return;
+      }
+      if (!data?.session) {
         handleLogout();
         addToast('Please sign in again to open your private ledger.', 'warning');
       }
@@ -1271,20 +1280,24 @@ export default function App() {
     }
 
     return (
-      <Suspense fallback={<LoadingScreen message="Loading FinRoute Collect..." />}>
-        <LandingPage
-          onOpenLogin={() => {
-            setViewMode('login');
-            window.location.hash = '#login';
-          }}
-          onOpenAdmin={() => {
-            setViewMode('admin');
-            window.location.hash = '#admin';
-          }}
-          language={language}
-          onLanguageChange={handleLanguageChange}
-        />
-      </Suspense>
+      <>
+        <Suspense fallback={<LoadingScreen message="Loading FinRoute Collect..." />}>
+          <LandingPage
+            onOpenLogin={() => {
+              setViewMode('login');
+              window.location.hash = '#login';
+            }}
+            onOpenAdmin={() => {
+              setViewMode('admin');
+              window.location.hash = '#admin';
+            }}
+            language={language}
+            onLanguageChange={handleLanguageChange}
+            pwaInstall={pwa}
+          />
+        </Suspense>
+        <PwaUpdateBar updateAvailable={pwa.updateAvailable} onReload={pwa.applyUpdate} />
+      </>
     );
   }
 
@@ -1598,6 +1611,7 @@ export default function App() {
 
       {/* 7. Floating Toasts */}
       <ToastContainer toasts={toasts} onDismiss={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+      <PwaUpdateBar updateAvailable={pwa.updateAvailable} onReload={pwa.applyUpdate} />
     </div>
   );
 }

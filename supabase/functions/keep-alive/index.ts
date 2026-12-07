@@ -9,6 +9,7 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { withCors, handleCors, jsonResponse, errorResponse } from '../_shared/cors.ts';
 import { getServiceClient, verifySuperAdmin } from '../_shared/auth.ts';
 import { pingTenantDatabase, type TenantPingResult } from '../_shared/tenant.ts';
+import { sendOperationalAlert } from '../_shared/alert.ts';
 
 declare const Deno: any;
 
@@ -113,6 +114,10 @@ serve(withCors(async (req: Request) => {
 
     const onlineCount = pingResults.filter((r) => r.status === 'online').length;
     const failedCount = pingResults.filter((r) => r.status === 'sleeping' || r.status === 'error').length;
+    if (failedCount > 0) {
+      const failedIds = pingResults.filter((r) => r.status === 'sleeping' || r.status === 'error').map((r) => r.tenantId).join(', ');
+      await sendOperationalAlert('keep-alive', `${failedCount} tenant DB(s) sleeping/unreachable. Tenant IDs: ${failedIds}`);
+    }
 
     return jsonResponse({
       success: true,

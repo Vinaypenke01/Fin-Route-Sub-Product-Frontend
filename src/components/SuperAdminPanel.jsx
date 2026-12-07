@@ -1144,8 +1144,18 @@ export default function SuperAdminPanel({ onBackToApp }) {
                                   </span>
                                 )}
                               </div>
-                              <div>
+                              <div className="flex flex-wrap items-center gap-1">
                                 <TenantVersionBadge info={tenantVersions[t.id]} onOpenGuide={() => setActiveAdminTab('guide')} />
+                                {(!dbConfig?.has_secret_key || !dbConfig?.tenant_auth_required) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditTenant(t)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer"
+                                    title="Legacy public-key fallback is active. Save a Tenant Secret Key, run tenant_lockdown.sql, and enable 'Require tenant sign-in'."
+                                  >
+                                    ⚠ Auth lockdown off
+                                  </button>
+                                )}
                               </div>
                               <ActiveSessionInfo tenant={t} onEnded={loadTenants} />
                             </div>

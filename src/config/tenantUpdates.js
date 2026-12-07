@@ -12,6 +12,7 @@ import update003 from '../../supabase/tenant_updates/003_change_log.sql?raw';
 import update004 from '../../supabase/tenant_updates/004_database_size.sql?raw';
 import update005 from '../../supabase/tenant_updates/005_row_order.sql?raw';
 import update006 from '../../supabase/tenant_updates/006_periods.sql?raw';
+import update007 from '../../supabase/tenant_updates/007_storage_limits.sql?raw';
 
 export const TENANT_UPDATES = [
   {
@@ -55,6 +56,13 @@ export const TENANT_UPDATES = [
     title: 'Ledger periods (close, lock, archive)',
     summary: 'Lets the operator close a 4-month period: its report is stored privately, its weeks are locked, and older payment detail is folded into each customer so the database stays small. Weekly cash settlement is never deleted. Nothing changes until the first period is closed.',
     sql: update006,
+  },
+  {
+    version: 7,
+    file: 'supabase/tenant_updates/007_storage_limits.sql',
+    title: 'Period storage limits',
+    summary: 'Caps period-reports uploads at 15 MB, restricts allowed MIME types to PDF/CSV/JSON, and enforces safe report filenames.',
+    sql: update007,
   },
 ];
 

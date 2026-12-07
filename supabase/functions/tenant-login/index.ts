@@ -22,6 +22,8 @@ import { getTenantDbAccess, getTenantAnonClient, syncTenantAuthUser } from '../_
 import { decideLogin, inUseMessage, isValidDeviceSessionId, cleanDeviceLabel } from '../_shared/session.ts';
 // @ts-ignore: TS extension import in Deno
 import { passwordProblem } from '../_shared/password.ts';
+// @ts-ignore: TS extension import in Deno
+import { getClientIpHash, checkLoginRateLimit, recordLoginFailure, clearLoginRateLimit } from '../_shared/rateLimit.ts';
 
 serve(withCors(async (req: Request) => {
   if (req.method !== 'POST') {
@@ -37,6 +39,11 @@ serve(withCors(async (req: Request) => {
     }
 
     const serviceClient = getServiceClient();
+    const ipHash = await getClientIpHash(req);
+    const rate = await checkLoginRateLimit(serviceClient, ipHash, 'tenant-login');
+    if (!rate.allowed) {
+      return errorResponse('Too many login attempts. Please wait a few minutes and try again.', 429);
+    }
 
     // 1. Master verification (same checks as the legacy RPC login)
     const { data: verify, error: vErr } = await serviceClient.rpc('verify_tenant_login', {
@@ -48,9 +55,11 @@ serve(withCors(async (req: Request) => {
       return errorResponse('Authentication service error.', 500);
     }
     if (!verify?.success) {
+      await recordLoginFailure(serviceClient, ipHash, 'tenant-login');
       // Same shape as the RPC so the client's fallback logic keeps working
       return jsonResponse({ success: false, message: verify?.message || 'Invalid email or password.' });
     }
+    await clearLoginRateLimit(serviceClient, ipHash, 'tenant-login');
 
     const tenantId = String(verify.tenant_id || '');
 

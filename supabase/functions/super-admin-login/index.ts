@@ -11,6 +11,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { withCors, handleCors, jsonResponse, errorResponse } from '../_shared/cors.ts';
 import { getAnonClient, getServiceClient } from '../_shared/auth.ts';
+import { getClientIpHash, checkLoginRateLimit, recordLoginFailure, clearLoginRateLimit } from '../_shared/rateLimit.ts';
 
 const GENERIC_AUTH_ERROR = 'Invalid administrator email or password.';
 
@@ -33,13 +34,20 @@ serve(withCors(async (req: Request) => {
 
     const anonClient = getAnonClient();
     const serviceClient = getServiceClient();
+    const ipHash = await getClientIpHash(req);
+    const rate = await checkLoginRateLimit(serviceClient, ipHash, 'super-admin-login');
+    if (!rate.allowed) {
+      return errorResponse('Too many login attempts. Please wait a few minutes and try again.', 429);
+    }
 
     // 1. Authenticate through Supabase Auth
     const authResult = await anonClient.auth.signInWithPassword({ email, password });
 
     if (authResult.error || !authResult.data?.user || !authResult.data?.session) {
+      await recordLoginFailure(serviceClient, ipHash, 'super-admin-login', 10, 15);
       return errorResponse(GENERIC_AUTH_ERROR, 401);
     }
+    await clearLoginRateLimit(serviceClient, ipHash, 'super-admin-login');
 
     const user = authResult.data.user;
     const session = authResult.data.session;

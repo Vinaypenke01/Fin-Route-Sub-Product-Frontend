@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Phone,
   Sparkles,
+  Download,
 } from 'lucide-react';
 import { LANDING_TEXT } from './landingContent';
 import { trackEvent } from '../services/siteAnalytics';
@@ -309,7 +310,7 @@ const BACKDROPS = {
 
 /* ---------- page ---------- */
 
-export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en', onLanguageChange }) {
+export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en', onLanguageChange, pwaInstall }) {
   const lang = language === 'te' ? 'te' : 'en';
   const t = LANDING_TEXT[lang];
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -319,6 +320,7 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
   const [scrolled, setScrolled] = React.useState(false);
   const [activeStep, setActiveStep] = React.useState(0);
   const [showAllFaq, setShowAllFaq] = React.useState(false);
+  const [showIosHint, setShowIosHint] = React.useState(false);
   const highlights = t.sections.flatMap(s => s.items.map(([title]) => title));
 
   // Scroll reveal: mark elements with data-shown once they come on screen.
@@ -371,7 +373,40 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 relative">
+            {(pwaInstall?.canInstall || pwaInstall?.isIosInstallable) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (pwaInstall.canInstall) {
+                    pwaInstall.promptInstall();
+                  } else {
+                    setShowIosHint(v => !v);
+                  }
+                }}
+                className="px-2.5 py-1.5 whitespace-nowrap text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                title={lang === 'te' ? 'యాప్‌ను ఇన్‌స్టాల్ చేయండి' : 'Install app'}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{lang === 'te' ? 'యాప్ ఇన్‌స్టాల్' : 'Install app'}</span>
+              </button>
+            )}
+            {showIosHint && (
+              <div
+                role="dialog"
+                aria-label="Install on iPhone"
+                className="absolute right-0 top-11 z-50 w-64 rounded-xl bg-slate-900 text-white p-3 text-xs shadow-xl border border-slate-700"
+              >
+                <p className="font-semibold mb-1">
+                  {lang === 'te' ? 'iPhone లో ఇన్‌స్టాల్ చేయండి' : 'Install on iPhone'}
+                </p>
+                <p className="text-slate-300">
+                  {lang === 'te'
+                    ? 'Safari లో Share బటన్ నొక్కి "Add to Home Screen" ఎంచుకోండి.'
+                    : 'Tap Share in Safari, then choose "Add to Home Screen".'}
+                </p>
+              </div>
+            )}
             {onLanguageChange && (
               <div className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 ring-1 ring-slate-200" role="group" aria-label="Language">
                 <Languages className="w-3.5 h-3.5 text-slate-500 mx-1 hidden sm:block" />

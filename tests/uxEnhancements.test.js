@@ -10,10 +10,11 @@ describe('tenant update helpers', () => {
 
   it('returns ordered missing updates and concatenates only their SQL', () => {
     const missing = missingUpdatesFor(4);
-    expect(missing.map(u => u.version)).toEqual([5, 6]);
+    expect(missing.map(u => u.version)).toEqual([5, 6, 7]);
     const sql = buildMissingUpdatesSql(4);
     expect(sql).toContain('Update 005');
     expect(sql).toContain('Update 006');
+    expect(sql).toContain('Update 007');
     expect(sql).not.toContain('Update 004');
   });
 });

@@ -1,12 +1,31 @@
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { writeServiceWorker } from './scripts/pwaSwBuilder.js'
+
+function finroutePwaPlugin() {
+  let outDir = 'dist'
+  return {
+    name: 'finroute-pwa-sw',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir || 'dist')
+    },
+    closeBundle() {
+      const killSwitch = process.env.VITE_PWA_KILL_SWITCH === 'true'
+      const buildId = (process.env.COMMIT_REF || 'dev').slice(0, 7)
+      writeServiceWorker(outDir, { buildId, killSwitch })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    finroutePwaPlugin(),
   ],
   // Only VITE_* vars are bundled into the browser build. Never widen this:
   // anything exposed here is public to every visitor.

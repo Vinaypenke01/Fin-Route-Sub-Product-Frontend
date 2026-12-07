@@ -200,7 +200,7 @@ serve(withCors(async (req: Request) => {
 
         if (cErr) throw cErr;
 
-        // 3. Insert DB Config
+        // 3. Insert DB Config (require tenant sign-in by default when a secret key is supplied)
         if (tenantDbUrl && tenantAnonKey) {
           const { error: dErr } = await serviceClient
             .from('master_db_configs')
@@ -208,6 +208,7 @@ serve(withCors(async (req: Request) => {
               tenant_id: tenant.id,
               tenant_supabase_url: tenantDbUrl,
               tenant_anon_key: tenantAnonKey,
+              tenant_auth_required: Boolean(tenantSecretKey),
               db_status: 'connected',
             }]);
 

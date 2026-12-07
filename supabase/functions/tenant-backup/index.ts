@@ -28,6 +28,7 @@ import {
 } from '../_shared/backup.ts';
 // @ts-ignore: TS extension import in Deno
 import { tenantMetricsFromTables, indiaDay } from '../_shared/analytics.ts';
+import { sendOperationalAlert } from '../_shared/alert.ts';
 
 declare const Deno: any;
 
@@ -159,6 +160,10 @@ serve(withCors(async (req: Request) => {
     }
 
     const failed = results.filter(r => r.status === 'failed').length;
+    if (failed > 0) {
+      const failedIds = results.filter(r => r.status === 'failed').map(r => r.tenantId).join(', ');
+      await sendOperationalAlert('tenant-backup', `${failed} backup(s) failed (${trigger}). Tenant IDs: ${failedIds}`);
+    }
     return jsonResponse({
       success: failed === 0,
       message: `Backups: ${results.filter(r => r.status === 'success').length} saved, ${results.filter(r => r.status === 'skipped').length} skipped, ${failed} failed.`,
