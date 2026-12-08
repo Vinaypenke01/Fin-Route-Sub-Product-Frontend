@@ -1150,8 +1150,10 @@ serve(withCors(async (req: Request) => {
       }
 
       case 'delete_client_error': {
-        const id = String(payload.id || '').trim();
-        if (!id) return errorResponse('Error id is required.', 400);
+        const id = payload.id;
+        if (id === undefined || id === null || String(id).trim() === '') {
+          return errorResponse('Error id is required.', 400);
+        }
         const { error: dErr } = await serviceClient
           .from('master_client_errors')
           .delete()
@@ -1164,7 +1166,7 @@ serve(withCors(async (req: Request) => {
         const { error: cErr } = await serviceClient
           .from('master_client_errors')
           .delete()
-          .neq('id', '00000000-0000-0000-0000-000000000000');
+          .not('id', 'is', null);
         if (cErr) throw cErr;
         return jsonResponse({ success: true, message: 'All operator error reports cleared.' });
       }
@@ -1177,9 +1179,9 @@ serve(withCors(async (req: Request) => {
           e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
 
         const [hRes, bRes, eRes] = await Promise.all([
-          serviceClient.from('master_db_health_logs').delete().neq('status', '___DO_NOT_MATCH___'),
-          serviceClient.from('master_backup_runs').delete().neq('status', '___DO_NOT_MATCH___'),
-          serviceClient.from('master_client_errors').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
+          serviceClient.from('master_db_health_logs').delete().not('id', 'is', null),
+          serviceClient.from('master_backup_runs').delete().not('id', 'is', null),
+          serviceClient.from('master_client_errors').delete().not('id', 'is', null),
         ]);
         if (hRes.error && !isMissing(hRes.error)) throw hRes.error;
         if (bRes.error && !isMissing(bRes.error)) throw bRes.error;
@@ -1230,18 +1232,11 @@ serve(withCors(async (req: Request) => {
         if (logsAccess) {
           const tenantClient = getTenantDataClient(logsAccess);
           const [aRes, chRes] = await Promise.all([
-            tenantClient.from('audit_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
-            tenantClient.from('change_log').delete().gte('id', 0),
+            tenantClient.from('audit_logs').delete().not('id', 'is', null),
+            tenantClient.from('change_log').delete().not('id', 'is', null),
           ]);
-          if (aRes.error && !isMissing(aRes.error)) {
-            // Fallback if audit_logs uses integer id instead of uuid
-            const fallback = await tenantClient.from('audit_logs').delete().gte('id', 0);
-            if (fallback.error && !isMissing(fallback.error)) throw fallback.error;
-          }
-          if (chRes.error && !isMissing(chRes.error)) {
-            const fallback = await tenantClient.from('change_log').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-            if (fallback.error && !isMissing(fallback.error)) throw fallback.error;
-          }
+          if (aRes.error && !isMissing(aRes.error)) throw aRes.error;
+          if (chRes.error && !isMissing(chRes.error)) throw chRes.error;
           tenantDbCleared = true;
         }
 

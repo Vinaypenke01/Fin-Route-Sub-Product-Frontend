@@ -3,6 +3,7 @@ import { Bug, RefreshCw, ChevronDown, ChevronRight, CheckCircle2, Trash2 } from 
 import { listClientErrors, deleteClientError, clearClientErrors } from '../services/masterAuthService';
 import PaginationBar from './PaginationBar';
 import { paginate } from '../utils/pagination';
+import { ConfirmModal } from './Modals';
 
 const KIND_LABEL = { crash: 'Screen crash', save_failed: 'Save failed', error: 'Error' };
 
@@ -14,6 +15,7 @@ export default function ClientErrorsPanel() {
   const [open, setOpen] = useState(null);
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const handleResolveOne = async (id) => {
     setBusyId(id);
@@ -27,7 +29,7 @@ export default function ClientErrorsPanel() {
   };
 
   const handleClearAll = async () => {
-    if (!window.confirm('Clear all operator error reports? Only do this after reviewing or resolving them.')) return;
+    setConfirmClearOpen(false);
     setLoading(true);
     const res = await clearClientErrors();
     if (res.success) {
@@ -67,7 +69,7 @@ export default function ClientErrorsPanel() {
           {errors.length > 0 && (
             <button
               type="button"
-              onClick={handleClearAll}
+              onClick={() => setConfirmClearOpen(true)}
               disabled={loading}
               className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               title="Clear all operator error reports"
@@ -127,6 +129,15 @@ export default function ClientErrorsPanel() {
           <PaginationBar pageInfo={pageInfo} onPageChange={setPage} />
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmClearOpen}
+        title="Clear All Error Reports"
+        message="Clear all operator error reports? Only do this after reviewing or resolving them."
+        type="danger"
+        onConfirm={handleClearAll}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </section>
   );
 }

@@ -66,6 +66,8 @@ import {
 } from '../services/masterAuthService';
 import SuperAdminModals from './SuperAdminModals';
 import DeleteTenantModal from './DeleteTenantModal';
+import { ConfirmModal } from './Modals';
+import ToastContainer from './Toast';
 import TenantVersionBadge from './TenantVersionBadge';
 import { LATEST_TENANT_VERSION } from '../config/tenantUpdates';
 import { passwordProblem } from '../../supabase/functions/_shared/password.ts';
@@ -223,6 +225,22 @@ export default function SuperAdminPanel({ onBackToApp }) {
   };
 
   const [healthLogsError, setHealthLogsError] = useState('');
+  const [adminToasts, setAdminToasts] = useState([]);
+  const [adminConfirm, setAdminConfirm] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning',
+    onConfirm: null,
+  });
+
+  const addAdminToast = (message, type = 'info') => {
+    const id = Date.now() + Math.random();
+    setAdminToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setAdminToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  };
   const loadHealthLogs = async () => {
     setIsLoadingHealthLogs(true);
     const res = await fetchMasterDbHealthLogs(500);
@@ -235,47 +253,66 @@ export default function SuperAdminPanel({ onBackToApp }) {
     setIsLoadingHealthLogs(false);
   };
 
-  const handleClearHealthLogs = async () => {
-    if (!window.confirm('Are you sure you want to clear all historical database keep-alive logs?')) {
-      return;
-    }
-    const res = await clearMasterDbHealthLogs();
-    if (res.success) {
-      setHealthLogs([]);
-    } else {
-      alert('Failed to clear logs: ' + (res.message || 'Unknown error'));
-    }
+  const handleClearHealthLogs = () => {
+    setAdminConfirm({
+      isOpen: true,
+      title: 'Clear Keep-Alive Health Logs',
+      message: 'Are you sure you want to clear all historical database keep-alive logs?',
+      type: 'warning',
+      onConfirm: async () => {
+        setAdminConfirm((c) => ({ ...c, isOpen: false }));
+        const res = await clearMasterDbHealthLogs();
+        if (res.success) {
+          setHealthLogs([]);
+          addAdminToast('Keep-alive health logs cleared.', 'success');
+        } else {
+          addAdminToast('Failed to clear logs: ' + (res.message || 'Unknown error'), 'error');
+        }
+      },
+    });
   };
 
-  const handleClearAllMasterLogs = async () => {
-    if (!window.confirm('Delete ALL logs in the Master DB (health logs, backup run logs, and client error logs)? This cannot be undone.')) {
-      return;
-    }
-    const res = await clearAllMasterLogs();
-    if (res.success) {
-      setHealthLogs([]);
-      await loadTenants();
-      alert(res.message || 'All Master DB logs cleared.');
-    } else {
-      alert('Failed to clear all Master DB logs: ' + (res.message || 'Unknown error'));
-    }
+  const handleClearAllMasterLogs = () => {
+    setAdminConfirm({
+      isOpen: true,
+      title: 'Delete All Master DB Logs',
+      message: 'Delete ALL logs in the Master DB (health logs, backup run logs, and client error logs)? This cannot be undone.',
+      type: 'danger',
+      onConfirm: async () => {
+        setAdminConfirm((c) => ({ ...c, isOpen: false }));
+        const res = await clearAllMasterLogs();
+        if (res.success) {
+          setHealthLogs([]);
+          await loadTenants();
+          addAdminToast(res.message || 'All Master DB logs cleared.', 'success');
+        } else {
+          addAdminToast('Failed to clear all Master DB logs: ' + (res.message || 'Unknown error'), 'error');
+        }
+      },
+    });
   };
 
-  const handleClearTenantLogs = async (tenant) => {
+  const handleClearTenantLogs = (tenant) => {
     const label = tenant.business_name || tenant.client_name || tenant.email;
-    if (!window.confirm(`Delete all previous Master DB logs (health checks, backup runs, and error logs) for "${label}"?`)) {
-      return;
-    }
-    const res = await clearTenantLogs(tenant.id, tenant.email);
-    if (res.success) {
-      if (viewingTenant?.id === tenant.id) {
-        setTenantLogs([]);
-      }
-      await Promise.all([loadTenants(), loadHealthLogs()]);
-      alert(res.message || `Previous logs cleared for ${label}.`);
-    } else {
-      alert('Failed to clear lender logs: ' + (res.message || 'Unknown error'));
-    }
+    setAdminConfirm({
+      isOpen: true,
+      title: 'Clear All Previous Lender Logs',
+      message: `Delete all previous logs (audit logs, change history, health checks, backup runs, and error reports) for "${label}"?`,
+      type: 'danger',
+      onConfirm: async () => {
+        setAdminConfirm((c) => ({ ...c, isOpen: false }));
+        const res = await clearTenantLogs(tenant.id, tenant.email);
+        if (res.success) {
+          if (viewingTenant?.id === tenant.id) {
+            setTenantLogs([]);
+          }
+          await Promise.all([loadTenants(), loadHealthLogs()]);
+          addAdminToast(res.message || `Previous logs cleared for ${label}.`, 'success');
+        } else {
+          addAdminToast('Failed to clear lender logs: ' + (res.message || 'Unknown error'), 'error');
+        }
+      },
+    });
   };
 
   const handlePingAllDatabases = async () => {
@@ -1629,6 +1666,20 @@ export default function SuperAdminPanel({ onBackToApp }) {
         addAdminSuccess={addAdminSuccess}
         isCreatingAdmin={isCreatingAdmin}
         handleCreateAdmin={handleCreateAdmin}
+      />
+
+      <ConfirmModal
+        isOpen={adminConfirm.isOpen}
+        title={adminConfirm.title}
+        message={adminConfirm.message}
+        type={adminConfirm.type}
+        onConfirm={adminConfirm.onConfirm}
+        onCancel={() => setAdminConfirm((c) => ({ ...c, isOpen: false }))}
+      />
+
+      <ToastContainer
+        toasts={adminToasts}
+        onDismiss={(id) => setAdminToasts((prev) => prev.filter((t) => t.id !== id))}
       />
     </div>
   );
