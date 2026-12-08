@@ -164,11 +164,15 @@ self.addEventListener('fetch', (event) => {
       caches.open(RUNTIME_NAME).then(async (cache) => {
         const cached = await cache.match(request, { ignoreVary: true });
         if (cached) return cached;
-        const response = await fetch(request);
-        if (response && (response.ok || response.type === 'opaque')) {
-          cache.put(request, response.clone());
+        try {
+          const response = await fetch(request);
+          if (response && (response.ok || response.type === 'opaque')) {
+            cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          return Response.error();
         }
-        return response;
       })
     );
     return;
