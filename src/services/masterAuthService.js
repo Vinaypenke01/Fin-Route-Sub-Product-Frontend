@@ -918,3 +918,23 @@ export async function getGithubActionJobs(runId) {
     return { success: false, message: await edgeErrorMessage(err, 'Could not load run jobs.') };
   }
 }
+
+/** Super-Admin: delete all historical logs in the Master DB (health, backup runs, client errors). */
+export async function clearAllMasterLogs() {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'clear_all_master_logs', {});
+    return res?.success ? res : { success: false, message: res?.message || 'Could not clear Master DB logs.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not clear Master DB logs.') };
+  }
+}
+
+/** Super-Admin: delete all previous Master DB logs for a specific lender/tenant. */
+export async function clearTenantLogs(tenantId, tenantEmail = '') {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'clear_tenant_logs', { tenantId, tenantEmail });
+    return res?.success ? res : { success: false, message: res?.message || 'Could not clear lender logs.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not clear lender logs.') };
+  }
+}

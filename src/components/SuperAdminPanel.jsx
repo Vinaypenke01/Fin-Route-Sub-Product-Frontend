@@ -39,7 +39,8 @@ import {
   UserPlus,
   Trash2,
   ShieldCheck,
-  Terminal
+  Terminal,
+  Eraser
 } from 'lucide-react';
 import GithubActionsTab from './admin/GithubActionsTab';
 import {
@@ -59,7 +60,9 @@ import {
   deleteSuperAdmin,
   pingAllTenantDatabases,
   fetchMasterDbHealthLogs,
-  clearMasterDbHealthLogs
+  clearMasterDbHealthLogs,
+  clearAllMasterLogs,
+  clearTenantLogs
 } from '../services/masterAuthService';
 import SuperAdminModals from './SuperAdminModals';
 import DeleteTenantModal from './DeleteTenantModal';
@@ -241,6 +244,34 @@ export default function SuperAdminPanel({ onBackToApp }) {
       setHealthLogs([]);
     } else {
       alert('Failed to clear logs: ' + (res.message || 'Unknown error'));
+    }
+  };
+
+  const handleClearAllMasterLogs = async () => {
+    if (!window.confirm('Delete ALL logs in the Master DB (health logs, backup run logs, and client error logs)? This cannot be undone.')) {
+      return;
+    }
+    const res = await clearAllMasterLogs();
+    if (res.success) {
+      setHealthLogs([]);
+      await loadTenants();
+      alert(res.message || 'All Master DB logs cleared.');
+    } else {
+      alert('Failed to clear all Master DB logs: ' + (res.message || 'Unknown error'));
+    }
+  };
+
+  const handleClearTenantLogs = async (tenant) => {
+    const label = tenant.business_name || tenant.client_name || tenant.email;
+    if (!window.confirm(`Delete all previous Master DB logs (health checks, backup runs, and error logs) for "${label}"?`)) {
+      return;
+    }
+    const res = await clearTenantLogs(tenant.id, tenant.email);
+    if (res.success) {
+      await Promise.all([loadTenants(), loadHealthLogs()]);
+      alert(res.message || `Previous logs cleared for ${label}.`);
+    } else {
+      alert('Failed to clear lender logs: ' + (res.message || 'Unknown error'));
     }
   };
 
@@ -905,14 +936,24 @@ export default function SuperAdminPanel({ onBackToApp }) {
           )}
 
           {activeAdminTab === 'logs' && (
-            <button
-              onClick={handlePingAllDatabases}
-              disabled={isPingingAll}
-              className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto disabled:opacity-50"
-            >
-              <Zap className={`w-3.5 h-3.5 ${isPingingAll ? 'animate-spin' : ''}`} />
-              <span>{isPingingAll ? 'Pinging All...' : 'Ping & Wake All DBs'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                onClick={handleClearAllMasterLogs}
+                className="px-3.5 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                title="Delete all health logs, backup run logs, and client error logs from the Master DB"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete All Master Logs</span>
+              </button>
+              <button
+                onClick={handlePingAllDatabases}
+                disabled={isPingingAll}
+                className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Zap className={`w-3.5 h-3.5 ${isPingingAll ? 'animate-spin' : ''}`} />
+                <span>{isPingingAll ? 'Pinging All...' : 'Ping & Wake All DBs'}</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -1227,6 +1268,16 @@ export default function SuperAdminPanel({ onBackToApp }) {
                               title={isActive ? 'Suspend Access' : 'Activate Access'}
                             >
                               {isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                            </button>
+
+                            {/* Clear Previous Logs for This Lender */}
+                            <button
+                              onClick={() => handleClearTenantLogs(t)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-orange-700 hover:bg-orange-50 hover:border-orange-200 text-xs transition-colors cursor-pointer"
+                              title="Delete all previous logs for this lender"
+                              aria-label={`Clear logs for ${t.email}`}
+                            >
+                              <Eraser className="w-3.5 h-3.5" />
                             </button>
 
                             {/* Delete Tenant Button */}

@@ -1150,6 +1150,67 @@ serve(withCors(async (req: Request) => {
       }
 
       // ------------------------------------------------------------------------
+      // 13b. CLEAR ALL MASTER DB LOGS (health + backup runs + client errors)
+      // ------------------------------------------------------------------------
+      case 'clear_all_master_logs': {
+        const isMissing = (e: any) =>
+          e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
+
+        const [hRes, bRes, eRes] = await Promise.all([
+          serviceClient.from('master_db_health_logs').delete().neq('status', '___DO_NOT_MATCH___'),
+          serviceClient.from('master_backup_runs').delete().neq('status', '___DO_NOT_MATCH___'),
+          serviceClient.from('master_client_errors').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
+        ]);
+        if (hRes.error && !isMissing(hRes.error)) throw hRes.error;
+        if (bRes.error && !isMissing(bRes.error)) throw bRes.error;
+        if (eRes.error && !isMissing(eRes.error)) throw eRes.error;
+
+        return jsonResponse({
+          success: true,
+          message: 'All Master DB logs cleared (health logs, backup run logs, and client error logs).',
+        });
+      }
+
+      // ------------------------------------------------------------------------
+      // 13c. CLEAR ALL PREVIOUS LOGS FOR A SPECIFIC LENDER / TENANT
+      // ------------------------------------------------------------------------
+      case 'clear_tenant_logs': {
+        const tenantId = String(payload.tenantId || '').trim();
+        if (!tenantId) return errorResponse('tenantId is required.', 400);
+
+        let tenantEmail = String(payload.tenantEmail || '').trim().toLowerCase();
+        if (!tenantEmail) {
+          const { data: tRow } = await serviceClient
+            .from('master_tenants')
+            .select('email')
+            .eq('id', tenantId)
+            .maybeSingle();
+          tenantEmail = String(tRow?.email || '').trim().toLowerCase();
+        }
+
+        const isMissing = (e: any) =>
+          e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
+
+        const tasks = [
+          serviceClient.from('master_db_health_logs').delete().eq('tenant_id', tenantId),
+          serviceClient.from('master_backup_runs').delete().eq('tenant_id', tenantId),
+        ];
+        if (tenantEmail) {
+          tasks.push(serviceClient.from('master_client_errors').delete().eq('tenant_email', tenantEmail));
+        }
+
+        const results = await Promise.all(tasks);
+        for (const r of results) {
+          if (r.error && !isMissing(r.error)) throw r.error;
+        }
+
+        return jsonResponse({
+          success: true,
+          message: `All previous logs cleared for ${tenantEmail || tenantId}.`,
+        });
+      }
+
+      // ------------------------------------------------------------------------
       // 14. GITHUB ACTIONS: list recent workflow runs & job steps (server-side PAT)
       // ------------------------------------------------------------------------
       case 'get_github_actions': {
