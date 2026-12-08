@@ -1149,6 +1149,26 @@ serve(withCors(async (req: Request) => {
         return jsonResponse({ success: true, message: 'Health check logs cleared.' });
       }
 
+      case 'delete_client_error': {
+        const id = String(payload.id || '').trim();
+        if (!id) return errorResponse('Error id is required.', 400);
+        const { error: dErr } = await serviceClient
+          .from('master_client_errors')
+          .delete()
+          .eq('id', id);
+        if (dErr) throw dErr;
+        return jsonResponse({ success: true, message: 'Error marked resolved and cleared.' });
+      }
+
+      case 'clear_client_errors': {
+        const { error: cErr } = await serviceClient
+          .from('master_client_errors')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000');
+        if (cErr) throw cErr;
+        return jsonResponse({ success: true, message: 'All operator error reports cleared.' });
+      }
+
       // ------------------------------------------------------------------------
       // 13b. CLEAR ALL MASTER DB LOGS (health + backup runs + client errors)
       // ------------------------------------------------------------------------

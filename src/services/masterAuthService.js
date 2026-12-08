@@ -938,3 +938,23 @@ export async function clearTenantLogs(tenantId, tenantEmail = '') {
     return { success: false, message: await edgeErrorMessage(err, 'Could not clear lender logs.') };
   }
 }
+
+/** Super-Admin: mark a single client error resolved (deletes it from master_client_errors). */
+export async function deleteClientError(id) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'delete_client_error', { id });
+    return res?.success ? res : { success: false, message: res?.message || 'Could not resolve error.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not resolve error.') };
+  }
+}
+
+/** Super-Admin: clear all client error reports from master_client_errors. */
+export async function clearClientErrors() {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'clear_client_errors', {});
+    return res?.success ? res : { success: false, message: res?.message || 'Could not clear error reports.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not clear error reports.') };
+  }
+}
