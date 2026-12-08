@@ -44,23 +44,21 @@ export default function Footer() {
               <ExternalLink className="w-3 h-3 text-slate-400" />
             </a>
 
-            <a
-              href="https://fin-route.site/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-blue-600 transition-colors"
+            <button
+              type="button"
+              onClick={() => { window.location.hash = '#privacy'; }}
+              className="hover:text-blue-600 transition-colors cursor-pointer"
             >
               Privacy Policy
-            </a>
+            </button>
 
-            <a
-              href="https://fin-route.site/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-blue-600 transition-colors"
+            <button
+              type="button"
+              onClick={() => { window.location.hash = '#terms'; }}
+              className="hover:text-blue-600 transition-colors cursor-pointer"
             >
               Terms of Service
-            </a>
+            </button>
 
             <a
               href="https://fin-route.site/platform-policies"

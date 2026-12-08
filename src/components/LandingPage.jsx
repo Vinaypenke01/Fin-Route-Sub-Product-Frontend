@@ -805,6 +805,10 @@ export default function LandingPage({ onOpenLogin, onOpenAdmin, language = 'en',
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button onClick={onOpenLogin} className="text-slate-600 hover:text-blue-600 font-semibold cursor-pointer">{t.footer.login}</button>
             <span>•</span>
+            <button type="button" onClick={() => { window.location.hash = '#privacy'; }} className="text-slate-600 hover:text-blue-600 font-semibold cursor-pointer">Privacy Policy</button>
+            <span>•</span>
+            <button type="button" onClick={() => { window.location.hash = '#terms'; }} className="text-slate-600 hover:text-blue-600 font-semibold cursor-pointer">Terms &amp; Conditions</button>
+            <span>•</span>
             <button onClick={onOpenAdmin} className="text-slate-400 hover:text-slate-700 font-mono text-[11px] transition-colors cursor-pointer" title="FinRoute Administrator Gateway">
               finroute-collector
             </button>

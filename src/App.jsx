@@ -37,6 +37,7 @@ const ClosePeriodModal = lazyWithRetry(() => import('./components/ClosePeriodMod
 const PeriodsModal = lazyWithRetry(() => import('./components/PeriodsModal'));
 const ChangePasswordModal = lazyWithRetry(() => import('./components/ChangePasswordModal'));
 const LenderProfileModal = lazyWithRetry(() => import('./components/LenderProfileModal'));
+const LegalScreen = lazyWithRetry(() => import('./components/LegalScreen'));
 const GuidedTour = lazyWithRetry(() => import('./components/tour/GuidedTour'));
 const QuickCollectView = lazyWithRetry(() => import('./components/QuickCollectView'));
 const CustomerQuickSheet = lazyWithRetry(() => import('./components/CustomerQuickSheet'));
@@ -74,6 +75,8 @@ export default function App() {
     const hash = window.location.hash;
     if (hash === '#admin') return 'admin';
     if (hash === '#login') return 'login';
+    if (hash === '#privacy') return 'privacy';
+    if (hash === '#terms') return 'terms';
     const session = getValidStoredSession();
     if (session) return 'app';
     return 'landing';
@@ -84,8 +87,11 @@ export default function App() {
       const hash = window.location.hash;
       if (hash === '#admin') setViewMode('admin');
       else if (hash === '#login') setViewMode('login');
+      else if (hash === '#privacy') setViewMode('privacy');
+      else if (hash === '#terms') setViewMode('terms');
       else if (hash === '#landing') setViewMode('landing');
       else if (auth) setViewMode('app');
+      else setViewMode('landing');
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -1256,6 +1262,25 @@ export default function App() {
   // If hydrating session from storage, display smooth brand loading screen
   if (isHydratingSession) {
     return <LoadingScreen message="Verifying secure session..." />;
+  }
+
+  // Dedicated in-app Legal Screens (Privacy Policy & Terms & Conditions)
+  if (viewMode === 'privacy' || viewMode === 'terms') {
+    return (
+      <Suspense fallback={<LoadingScreen message="Loading FinRoute Collect..." />}>
+        <LegalScreen
+          initialTab={viewMode}
+          onSwitchTab={(tab) => {
+            setViewMode(tab);
+            window.location.hash = `#${tab}`;
+          }}
+          onBack={() => {
+            setViewMode(auth ? 'app' : 'landing');
+            window.location.hash = '';
+          }}
+        />
+      </Suspense>
+    );
   }
 
   // Super Admin Portal View

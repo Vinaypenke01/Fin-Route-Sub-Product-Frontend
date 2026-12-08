@@ -257,23 +257,21 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
               />
               <span className="leading-snug text-[11px] text-slate-600">
                 I accept the{' '}
-                <a
-                  href="https://fin-route.site/terms"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-800 underline font-semibold"
+                <button
+                  type="button"
+                  onClick={(e) => { e.preventDefault(); window.location.hash = '#terms'; }}
+                  className="text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer"
                 >
                   Terms of Service
-                </a>{' '}
+                </button>{' '}
                 and{' '}
-                <a
-                  href="https://fin-route.site/privacy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-800 underline font-semibold"
+                <button
+                  type="button"
+                  onClick={(e) => { e.preventDefault(); window.location.hash = '#privacy'; }}
+                  className="text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer"
                 >
                   Privacy Policy
-                </a>
+                </button>
                 , and provide explicit consent to record this session and process collection ledger data.{' '}
                 <span className="text-red-500 font-bold">*</span>
               </span>
@@ -315,9 +313,9 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
           <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-400">
             <a href="https://fin-route.site/" target="_blank" rel="noopener noreferrer" className="hover:text-blue-600">FinRoute</a>
             <span>•</span>
-            <a href="https://fin-route.site/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-blue-600">Privacy</a>
+            <button type="button" onClick={() => { window.location.hash = '#privacy'; }} className="hover:text-blue-600 cursor-pointer">Privacy</button>
             <span>•</span>
-            <a href="https://fin-route.site/terms" target="_blank" rel="noopener noreferrer" className="hover:text-blue-600">Terms</a>
+            <button type="button" onClick={() => { window.location.hash = '#terms'; }} className="hover:text-blue-600 cursor-pointer">Terms</button>
             <span>•</span>
             <a href="https://fin-route.site/contact" target="_blank" rel="noopener noreferrer" className="hover:text-blue-600">Contact</a>
           </div>
