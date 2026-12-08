@@ -1204,8 +1204,30 @@ serve(withCors(async (req: Request) => {
           if (r.error && !isMissing(r.error)) throw r.error;
         }
 
+        // Also clear this lender's own Tenant DB audit/change logs (audit_logs & change_log)
+        let tenantDbCleared = false;
+        const logsAccess = await getTenantDbAccess(serviceClient, tenantId);
+        if (logsAccess) {
+          const tenantClient = getTenantDataClient(logsAccess);
+          const [aRes, chRes] = await Promise.all([
+            tenantClient.from('audit_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
+            tenantClient.from('change_log').delete().gte('id', 0),
+          ]);
+          if (aRes.error && !isMissing(aRes.error)) {
+            // Fallback if audit_logs uses integer id instead of uuid
+            const fallback = await tenantClient.from('audit_logs').delete().gte('id', 0);
+            if (fallback.error && !isMissing(fallback.error)) throw fallback.error;
+          }
+          if (chRes.error && !isMissing(chRes.error)) {
+            const fallback = await tenantClient.from('change_log').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+            if (fallback.error && !isMissing(fallback.error)) throw fallback.error;
+          }
+          tenantDbCleared = true;
+        }
+
         return jsonResponse({
           success: true,
+          tenantDbCleared,
           message: `All previous logs cleared for ${tenantEmail || tenantId}.`,
         });
       }

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { History, X, Search, Loader2, RefreshCw } from 'lucide-react';
 import { describeChange } from '../utils/changeLog';
 import { t } from '../utils/translations';
+import PaginationBar from './PaginationBar';
+import { paginate } from '../utils/pagination';
 
 /**
  * Operator view of the tenant's change history (who changed what, when).
@@ -13,6 +15,7 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     if (!isOpen || !tenantClient) return undefined;
@@ -49,6 +52,13 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
       .map(r => ({ id: r.id, ...describeChange(r, lookup) }))
       .filter(d => !q || `${d.title} ${d.subject} ${d.who} ${d.changes.map(c => `${c.label} ${c.from} ${c.to}`).join(' ')}`.toLowerCase().includes(q));
   }, [rows, lookup, query]);
+
+  const [lastQuery, setLastQuery] = useState(query);
+  if (lastQuery !== query) {
+    setLastQuery(query);
+    setPage(1);
+  }
+  const pageInfo = paginate(items, page, 20);
 
   // Escape closes the window
   useEffect(() => {
@@ -117,8 +127,9 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
             <p className="text-slate-500">{query ? t('historyView.noMatch', language) : t('historyView.empty', language)}</p>
           )}
           {status === 'ready' && items.length > 0 && (
-            <ul className="space-y-2">
-              {items.map(d => (
+            <div className="space-y-3">
+              <ul className="space-y-2">
+                {pageInfo.items.map(d => (
                 <li key={d.id} className="rounded-xl border border-slate-200 p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-bold text-slate-900">{d.title}{d.subject ? `: ${d.subject}` : ''}</span>
@@ -138,7 +149,9 @@ export default function ChangeHistoryModal({ isOpen, onClose, tenantClient, cust
                   <div className="mt-1 text-[11px] text-slate-500">by {d.who}</div>
                 </li>
               ))}
-            </ul>
+              </ul>
+              <PaginationBar pageInfo={pageInfo} onPageChange={setPage} />
+            </div>
           )}
         </div>
       </div>

@@ -16,6 +16,8 @@ import {
   getActionOutcome,
   filterGithubActionRuns,
 } from '../../utils/githubActionsFormat';
+import PaginationBar from '../PaginationBar';
+import { paginate } from '../../utils/pagination';
 
 const OUTCOME_STYLES = {
   success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -33,6 +35,7 @@ export default function GithubActionsTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [workflowFilter, setWorkflowFilter] = useState('all');
+  const [page, setPage] = useState(1);
   const [expandedRunId, setExpandedRunId] = useState(null);
   const [jobsByRun, setJobsByRun] = useState({});
   const [loadingRunId, setLoadingRunId] = useState(null);
@@ -67,6 +70,13 @@ export default function GithubActionsTab() {
     () => filterGithubActionRuns(runs, workflowFilter),
     [runs, workflowFilter]
   );
+
+  const [lastFilter, setLastFilter] = useState(workflowFilter);
+  if (lastFilter !== workflowFilter) {
+    setLastFilter(workflowFilter);
+    setPage(1);
+  }
+  const pageInfo = paginate(visibleRuns, page, 10);
 
   const toggleRunDetails = async (runId) => {
     if (expandedRunId === runId) {
@@ -172,7 +182,7 @@ export default function GithubActionsTab() {
                   </td>
                 </tr>
               ) : (
-                visibleRuns.map((run) => {
+                pageInfo.items.map((run) => {
                   const outcome = getActionOutcome(run.status, run.conclusion);
                   const isExpanded = expandedRunId === run.id;
                   const jobs = jobsByRun[run.id] || [];
@@ -301,6 +311,9 @@ export default function GithubActionsTab() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="px-4 pb-3">
+          <PaginationBar pageInfo={pageInfo} onPageChange={setPage} />
         </div>
       </div>
     </div>

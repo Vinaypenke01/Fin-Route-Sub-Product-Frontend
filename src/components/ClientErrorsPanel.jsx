@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Bug, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
 import { listClientErrors } from '../services/masterAuthService';
+import PaginationBar from './PaginationBar';
+import { paginate } from '../utils/pagination';
 
 const KIND_LABEL = { crash: 'Screen crash', save_failed: 'Save failed', error: 'Error' };
 
@@ -10,6 +12,7 @@ export default function ClientErrorsPanel() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(null);
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -22,6 +25,7 @@ export default function ClientErrorsPanel() {
   useEffect(() => { load(); }, [load]);
 
   const lastDay = errors.filter(e => Date.now() - new Date(e.created_at).getTime() < 86400000).length;
+  const pageInfo = paginate(errors, page, 15);
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 text-xs">
@@ -44,8 +48,9 @@ export default function ClientErrorsPanel() {
       {errors.length === 0 && !loading ? (
         <p className="text-slate-500">No problems reported. 🎉</p>
       ) : (
-        <ul className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
-          {errors.map(e => (
+        <div className="space-y-2">
+          <ul className="divide-y divide-slate-100">
+            {pageInfo.items.map(e => (
             <li key={e.id} className="py-2">
               <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} className="w-full text-left flex items-start gap-2 cursor-pointer">
                 {open === e.id ? <ChevronDown className="w-3.5 h-3.5 mt-0.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 mt-0.5 shrink-0" />}
@@ -66,7 +71,9 @@ export default function ClientErrorsPanel() {
               )}
             </li>
           ))}
-        </ul>
+          </ul>
+          <PaginationBar pageInfo={pageInfo} onPageChange={setPage} />
+        </div>
       )}
     </section>
   );

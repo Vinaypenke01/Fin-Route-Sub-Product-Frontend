@@ -268,6 +268,9 @@ export default function SuperAdminPanel({ onBackToApp }) {
     }
     const res = await clearTenantLogs(tenant.id, tenant.email);
     if (res.success) {
+      if (viewingTenant?.id === tenant.id) {
+        setTenantLogs([]);
+      }
       await Promise.all([loadTenants(), loadHealthLogs()]);
       alert(res.message || `Previous logs cleared for ${label}.`);
     } else {
@@ -1576,6 +1579,7 @@ export default function SuperAdminPanel({ onBackToApp }) {
         tenantLogs={tenantLogs}
         isLoadingLogs={isLoadingLogs}
         handleRefreshLogs={handleRefreshLogs}
+        onClearTenantLogs={handleClearTenantLogs}
         filteredLogs={filteredLogs}
         logsSearch={logsSearch}
         setLogsSearch={setLogsSearch}
