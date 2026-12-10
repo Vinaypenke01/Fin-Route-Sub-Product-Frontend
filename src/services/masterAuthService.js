@@ -85,6 +85,8 @@ export async function authenticateTenant(email, password) {
         deviceSessionManaged: true,
         mustChangePassword: Boolean(data.mustChangePassword),
         expiresAt: data.expiresAt ? new Date(data.expiresAt).getTime() : null,
+        planDurationMonths: data.planDurationMonths ?? null,
+        planEndDate: data.planEndDate ?? null,
       };
     }
 
@@ -372,7 +374,7 @@ function warningsMessage(res) {
   return Array.isArray(res?.warnings) && res.warnings.length ? res.warnings.join(' ') : null;
 }
 
-export async function createTenantWithDb({ email, clientName, businessName, password, tenantDbUrl, tenantAnonKey, tenantSecretKey, expiresAt }) {
+export async function createTenantWithDb({ email, clientName, businessName, password, tenantDbUrl, tenantAnonKey, tenantSecretKey, expiresAt, planDurationMonths, planEndDate }) {
   // Edge Function only: it also stores the secret key in Vault and creates the
   // operator's tenant sign-in account, which a direct table write would skip.
   try {
@@ -385,6 +387,8 @@ export async function createTenantWithDb({ email, clientName, businessName, pass
       tenantAnonKey,
       tenantSecretKey,
       expiresAt,
+      planDurationMonths,
+      planEndDate,
     });
     if (res?.success) {
       return { success: true, tenant: res.tenant, warning: warningsMessage(res) };
@@ -427,6 +431,8 @@ export async function updateTenantFullDetails({
   tenantAnonKey,
   tenantSecretKey,
   tenantAuthRequired,
+  planDurationMonths,
+  planEndDate,
 }) {
   try {
     const res = await invokeAdminEdgeFunction('admin-tenants', 'update_tenant_full', {
@@ -441,6 +447,8 @@ export async function updateTenantFullDetails({
       tenantAnonKey,
       tenantSecretKey: tenantSecretKey || undefined,
       tenantAuthRequired,
+      planDurationMonths,
+      planEndDate,
     });
     if (res?.success) {
       return { success: true, warning: warningsMessage(res) };

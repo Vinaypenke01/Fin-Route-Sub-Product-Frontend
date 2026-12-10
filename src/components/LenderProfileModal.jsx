@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Building2, User, Mail, Phone, Calendar, FileText, Save, Edit3, Loader2 } from 'lucide-react';
+import { X, Building2, User, Mail, Phone, Calendar, FileText, Save, Edit3, Loader2, Clock } from 'lucide-react';
+import { getPlanExpiryStatus } from '../utils/planExpiry';
 
 export const COLLECTION_DAY_OPTIONS = [
   { value: '', labelEn: 'Weekly (Flexible / Any Day)', labelTe: 'వారపు వసూలు (ఏ రోజు అయినా)' },
@@ -16,6 +17,8 @@ export const COLLECTION_DAY_OPTIONS = [
 export default function LenderProfileModal({
   profile = {},
   email = '',
+  planDurationMonths = null,
+  planEndDate = null,
   language = 'en',
   onSave,
   onClose,
@@ -176,6 +179,32 @@ export default function LenderProfileModal({
               {email || '—'}
             </div>
           </div>
+
+          {(planDurationMonths || planEndDate) && (() => {
+            const plan = getPlanExpiryStatus(planEndDate);
+            return (
+              <div className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 ${
+                plan.state === 'expired'
+                  ? 'bg-red-50 border-red-200 text-red-900'
+                  : plan.state === 'expiring_soon'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}>
+                <div className="flex items-center gap-2 font-semibold">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>
+                    {isTe ? 'ప్లాన్ కాలపరిమితి:' : 'Plan Duration:'}{' '}
+                    <strong>{planDurationMonths ? `${planDurationMonths} ${isTe ? 'నెలలు' : 'month(s)'}` : '—'}</strong>
+                  </span>
+                </div>
+                {plan.formattedDate && (
+                  <span className="font-bold">
+                    {isTe ? 'ముగింపు తేదీ:' : 'Ends:'} {plan.formattedDate}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           <div>
             <label className="block font-bold text-slate-600 mb-1 flex items-center gap-1.5">

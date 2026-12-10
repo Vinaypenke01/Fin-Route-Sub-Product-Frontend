@@ -70,6 +70,7 @@ import { ConfirmModal } from './Modals';
 import ToastContainer from './Toast';
 import TenantVersionBadge from './TenantVersionBadge';
 import { LATEST_TENANT_VERSION } from '../config/tenantUpdates';
+import { getPlanExpiryStatus } from '../utils/planExpiry';
 import { passwordProblem } from '../../supabase/functions/_shared/password.ts';
 import ActiveSessionInfo from './ActiveSessionInfo';
 import ClientErrorsPanel from './ClientErrorsPanel';
@@ -150,6 +151,8 @@ export default function SuperAdminPanel({ onBackToApp }) {
   const [newEmail, setNewEmail] = useState('');
   const [newClientName, setNewClientName] = useState('');
   const [newBusinessName, setNewBusinessName] = useState('FinRoute Collect');
+  const [newPlanDurationMonths, setNewPlanDurationMonths] = useState('');
+  const [newPlanEndDate, setNewPlanEndDate] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newDbUrl, setNewDbUrl] = useState('');
   const [newAnonKey, setNewAnonKey] = useState('');
@@ -461,7 +464,9 @@ export default function SuperAdminPanel({ onBackToApp }) {
       password: newPassword,
       tenantDbUrl: newDbUrl,
       tenantAnonKey: newAnonKey,
-      tenantSecretKey: newSecretKey
+      tenantSecretKey: newSecretKey,
+      planDurationMonths: newPlanDurationMonths ? Number(newPlanDurationMonths) : null,
+      planEndDate: newPlanEndDate || null
     });
 
     if (res.success) {
@@ -472,7 +477,10 @@ export default function SuperAdminPanel({ onBackToApp }) {
       setNewDbUrl('');
       setNewAnonKey('');
       setNewSecretKey('');
-      if (res.warning) alert(`Tenant created. Note: ${res.warning}`);
+      setNewPlanDurationMonths('');
+      setNewPlanEndDate('');
+      if (res.warning) addAdminToast(`Tenant created. Note: ${res.warning}`, 'warning');
+      else addAdminToast('Tenant created successfully.', 'success');
       loadTenants();
     } else {
       setCreateError(res.message || 'Failed to create tenant.');
@@ -551,7 +559,9 @@ export default function SuperAdminPanel({ onBackToApp }) {
       tenantAnonKey: dbConfig?.tenant_anon_key || '',
       tenantSecretKey: '',
       hasSecretKey: Boolean(dbConfig?.has_secret_key),
-      tenantAuthRequired: Boolean(dbConfig?.tenant_auth_required)
+      tenantAuthRequired: Boolean(dbConfig?.tenant_auth_required),
+      planDurationMonths: tenant.plan_duration_months ?? '',
+      planEndDate: tenant.plan_end_date ? String(tenant.plan_end_date).slice(0, 10) : ''
     });
     setEditError(null);
     setEditSuccessMsg(null);
@@ -589,6 +599,8 @@ export default function SuperAdminPanel({ onBackToApp }) {
             email: editForm.email,
             phone: editForm.phone,
             status: editForm.status,
+            plan_duration_months: editForm.planDurationMonths ? Number(editForm.planDurationMonths) : null,
+            plan_end_date: editForm.planEndDate || null,
             master_credentials: prev.master_credentials,
             master_db_configs: [{ tenant_supabase_url: editForm.tenantDbUrl, tenant_anon_key: editForm.tenantAnonKey }]
           }));
@@ -1261,16 +1273,41 @@ export default function SuperAdminPanel({ onBackToApp }) {
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                              isActive
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}
-                          >
-                            <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                            {isActive ? 'Active' : 'Suspended'}
-                          </span>
+                          <div className="flex flex-col items-center gap-1">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                isActive
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                              {isActive ? 'Active' : 'Suspended'}
+                            </span>
+                            {(() => {
+                              const plan = getPlanExpiryStatus(t.plan_end_date);
+                              if (plan.state === 'none') return null;
+                              if (plan.state === 'expired') {
+                                return (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-700 border border-red-200" title={`Plan ended on ${plan.formattedDate}`}>
+                                    Expired ({plan.formattedDate})
+                                  </span>
+                                );
+                              }
+                              if (plan.state === 'expiring_soon') {
+                                return (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title={`Plan ends on ${plan.formattedDate}`}>
+                                    ⚠ {plan.daysLeft === 0 ? 'Ends today' : `Ends in ${plan.daysLeft}d`}
+                                  </span>
+                                );
+                              }
+                              return (
+                                <span className="text-[10px] text-slate-400 font-medium" title={`Duration: ${t.plan_duration_months || '—'} mo`}>
+                                  Ends {plan.formattedDate}
+                                </span>
+                              );
+                            })()}
+                          </div>
                         </td>
                         <td className="px-4 py-3.5 text-center text-slate-500 text-[11px]">
                           {creds?.last_login ? new Date(creds.last_login).toLocaleDateString('en-GB') : 'Never'}
@@ -1641,6 +1678,10 @@ export default function SuperAdminPanel({ onBackToApp }) {
         setNewClientName={setNewClientName}
         newBusinessName={newBusinessName}
         setNewBusinessName={setNewBusinessName}
+        newPlanDurationMonths={newPlanDurationMonths}
+        setNewPlanDurationMonths={setNewPlanDurationMonths}
+        newPlanEndDate={newPlanEndDate}
+        setNewPlanEndDate={setNewPlanEndDate}
         newEmail={newEmail}
         setNewEmail={setNewEmail}
         newPassword={newPassword}

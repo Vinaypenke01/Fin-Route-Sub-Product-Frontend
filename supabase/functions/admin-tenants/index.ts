@@ -113,6 +113,8 @@ serve(withCors(async (req: Request) => {
             phone,
             business_name,
             status,
+            plan_duration_months,
+            plan_end_date,
             created_at,
             updated_at,
             master_db_configs (
@@ -165,6 +167,26 @@ serve(withCors(async (req: Request) => {
         const tenantAnonKey = String(payload.tenantAnonKey || '').trim();
         const tenantSecretKey = String(payload.tenantSecretKey || '').trim();
         const expiresAt = payload.expiresAt ? new Date(payload.expiresAt).toISOString() : null;
+        const rawDuration = payload.planDurationMonths;
+        const planDurationMonths = rawDuration !== undefined && rawDuration !== null && String(rawDuration).trim() !== ''
+          ? Number(rawDuration)
+          : null;
+        if (planDurationMonths !== null && (!Number.isInteger(planDurationMonths) || planDurationMonths < 1 || planDurationMonths > 120)) {
+          return errorResponse('Plan duration must be a whole number of months between 1 and 120.', 400);
+        }
+        let planEndDate = payload.planEndDate ? String(payload.planEndDate).trim().slice(0, 10) : null;
+        if (planEndDate && !/^\d{4}-\d{2}-\d{2}$/.test(planEndDate)) {
+          return errorResponse('Plan end date must be a valid YYYY-MM-DD date.', 400);
+        }
+        if (!planEndDate && planDurationMonths) {
+          const now = new Date();
+          const totalM = now.getUTCMonth() + planDurationMonths;
+          const y = now.getUTCFullYear() + Math.floor(totalM / 12);
+          const m = totalM % 12;
+          const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+          const d = Math.min(now.getUTCDate(), lastDay);
+          planEndDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
 
         if (!email || !clientName || !password) {
           return errorResponse('Email, client name, and password are required.', 400);
@@ -182,6 +204,8 @@ serve(withCors(async (req: Request) => {
             client_name: clientName,
             business_name: businessName,
             status: 'active',
+            plan_duration_months: planDurationMonths,
+            plan_end_date: planEndDate,
           }])
           .select()
           .single();
@@ -296,6 +320,28 @@ serve(withCors(async (req: Request) => {
         if (cleanEmail) tenantUpdate.email = cleanEmail;
         if (phone !== undefined) tenantUpdate.phone = phone ? String(phone).trim() : null;
         if (status) tenantUpdate.status = status;
+        if (payload.planDurationMonths !== undefined) {
+          const rawDur = payload.planDurationMonths;
+          if (rawDur === null || String(rawDur).trim() === '') {
+            tenantUpdate.plan_duration_months = null;
+          } else {
+            const num = Number(rawDur);
+            if (!Number.isInteger(num) || num < 1 || num > 120) {
+              return errorResponse('Plan duration must be a whole number of months between 1 and 120.', 400);
+            }
+            tenantUpdate.plan_duration_months = num;
+          }
+        }
+        if (payload.planEndDate !== undefined) {
+          const rawEnd = payload.planEndDate ? String(payload.planEndDate).trim().slice(0, 10) : '';
+          if (!rawEnd) {
+            tenantUpdate.plan_end_date = null;
+          } else if (!/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+            return errorResponse('Plan end date must be a valid YYYY-MM-DD date.', 400);
+          } else {
+            tenantUpdate.plan_end_date = rawEnd;
+          }
+        }
 
         const { error: tErr } = await serviceClient
           .from('master_tenants')

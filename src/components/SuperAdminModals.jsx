@@ -3,6 +3,7 @@ import TenantBackupsPanel from './TenantBackupsPanel';
 import TenantPeriodsPanel from './TenantPeriodsPanel';
 import PaginationBar from './PaginationBar';
 import { paginate } from '../utils/pagination';
+import { calculatePlanEndDate } from '../utils/planExpiry';
 import {
   Building,
   Pencil,
@@ -75,6 +76,10 @@ export default function SuperAdminModals({
   setNewClientName,
   newBusinessName,
   setNewBusinessName,
+  newPlanDurationMonths,
+  setNewPlanDurationMonths,
+  newPlanEndDate,
+  setNewPlanEndDate,
   newEmail,
   setNewEmail,
   newPassword,
@@ -675,6 +680,54 @@ export default function SuperAdminModals({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
+                    <label className="block text-slate-700 font-semibold mb-1">Months of Duration</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="120"
+                      placeholder="e.g. 6"
+                      value={editForm.planDurationMonths ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const autoEnd = val ? calculatePlanEndDate(Number(val)) : '';
+                        setEditForm(prev => ({
+                          ...prev,
+                          planDurationMonths: val,
+                          planEndDate: autoEnd || prev.planEndDate
+                        }));
+                      }}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"
+                    />
+                    <div className="flex items-center gap-1 mt-1">
+                      {[1, 3, 6, 12].map(m => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setEditForm(prev => ({
+                            ...prev,
+                            planDurationMonths: String(m),
+                            planEndDate: calculatePlanEndDate(m)
+                          }))}
+                          className="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 cursor-pointer"
+                        >
+                          {m}M
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-semibold mb-1">End Date of Usage</label>
+                    <input
+                      type="date"
+                      value={editForm.planEndDate ?? ''}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, planEndDate: e.target.value }))}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
                     <label className="block text-slate-700 font-semibold mb-1">Authorized Email *</label>
                     <input
                       type="email"
@@ -865,6 +918,52 @@ export default function SuperAdminModals({
                   onChange={(e) => setNewBusinessName(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Months of Duration</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="120"
+                    placeholder="e.g. 6"
+                    value={newPlanDurationMonths ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewPlanDurationMonths?.(val);
+                      if (val) {
+                        const autoEnd = calculatePlanEndDate(Number(val));
+                        if (autoEnd) setNewPlanEndDate?.(autoEnd);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"
+                  />
+                  <div className="flex items-center gap-1 mt-1">
+                    {[1, 3, 6, 12].map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setNewPlanDurationMonths?.(String(m));
+                          setNewPlanEndDate?.(calculatePlanEndDate(m));
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 cursor-pointer"
+                      >
+                        {m}M
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">End Date of Usage</label>
+                  <input
+                    type="date"
+                    value={newPlanEndDate ?? ''}
+                    onChange={(e) => setNewPlanEndDate?.(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

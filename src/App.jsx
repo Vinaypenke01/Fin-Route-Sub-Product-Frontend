@@ -17,6 +17,7 @@ import { getSavedLanguage, setSavedLanguage } from './utils/translations';
 import { getTenantClient, saveTenantLenderProfile } from './services/tenantDatabaseService';
 import { useOutbox } from './hooks/useOutbox';
 import SyncStatusBar from './components/SyncStatusBar';
+import PlanExpiryBanner from './components/PlanExpiryBanner';
 import { getTourProgress } from './components/tour/tourProgress';
 import { trackEvent } from './services/siteAnalytics';
 import { reportError } from './services/errorReporter';
@@ -472,6 +473,8 @@ export default function App() {
     deviceSessionManaged,
     mustChangePassword,
     expiry,
+    planDurationMonths,
+    planEndDate,
     rememberMe
   }) => {
     const sessionDuration = rememberMe ? (7 * 24 * 60 * 60 * 1000) : (24 * 60 * 60 * 1000);
@@ -510,6 +513,8 @@ export default function App() {
       mustChangePassword: Boolean(mustChangePassword),
       isSupabaseTenant: true,
       expiry: expiry || null,
+      planDurationMonths: planDurationMonths ?? null,
+      planEndDate: planEndDate ?? null,
       loginTimestamp: Date.now(),
       expiresAt: Date.now() + sessionDuration,
       rememberMe: !!rememberMe
@@ -1393,6 +1398,13 @@ export default function App() {
         }}
       />
 
+      <PlanExpiryBanner
+        planEndDate={auth?.planEndDate}
+        businessName={lenderProfileOverrides.businessName || auth?.businessName || auth?.clientName}
+        email={auth?.email}
+        language={language}
+      />
+
       {/* 2. Key Performance Indicators Deck */}
       <KpiDeck
         totalCapitalDisbursed={totalCapitalDisbursed}
@@ -1601,6 +1613,8 @@ export default function App() {
               notes: lenderProfileOverrides.notes || '',
             }}
             email={auth?.email || ''}
+            planDurationMonths={auth?.planDurationMonths ?? null}
+            planEndDate={auth?.planEndDate ?? null}
             language={language}
             onClose={() => setIsLenderProfileOpen(false)}
             onSave={async (updated) => {

@@ -77,6 +77,8 @@ export default function LoginScreen({ onLoginSuccess, onBackToLanding }) {
           deviceSessionManaged: Boolean(res.deviceSessionManaged),
           mustChangePassword: Boolean(res.mustChangePassword),
           expiry: res.expiresAt || null,
+          planDurationMonths: res.planDurationMonths ?? null,
+          planEndDate: res.planEndDate ?? null,
           rememberMe
         });
         return;

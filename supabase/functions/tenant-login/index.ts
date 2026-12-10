@@ -103,6 +103,23 @@ serve(withCors(async (req: Request) => {
       } catch { /* analytics is optional */ }
     }
 
+    // Optional plan duration & end date (gracefully ignored if migration hasn't run yet)
+    let planDurationMonths: number | null = null;
+    let planEndDate: string | null = null;
+    if (tenantId) {
+      try {
+        const { data: planRow } = await serviceClient
+          .from('master_tenants')
+          .select('plan_duration_months, plan_end_date')
+          .eq('id', tenantId)
+          .maybeSingle();
+        if (planRow) {
+          planDurationMonths = planRow.plan_duration_months ?? null;
+          planEndDate = planRow.plan_end_date ?? null;
+        }
+      } catch { /* plan columns optional */ }
+    }
+
     const profile = {
       success: true,
       tenantId,
@@ -113,6 +130,8 @@ serve(withCors(async (req: Request) => {
       tenantAnonKey: verify.tenant_anon_key,
       tenantAuthRequired: Boolean(verify.tenant_auth_required),
       expiresAt: verify.expires_at,
+      planDurationMonths,
+      planEndDate,
       // Old passwords that don't meet the current rule still log in, but the
       // operator must choose a new one before using the app.
       mustChangePassword: passwordProblem(password, email) !== null,
