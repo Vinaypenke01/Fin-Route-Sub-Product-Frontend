@@ -104,19 +104,7 @@ serve(withCors(async (req: Request) => {
       // 1. LIST TENANTS
       // ------------------------------------------------------------------------
       case 'list_tenants': {
-        const { data: tenants, error: tErr } = await serviceClient
-          .from('master_tenants')
-          .select(`
-            id,
-            email,
-            client_name,
-            phone,
-            business_name,
-            status,
-            plan_duration_months,
-            plan_end_date,
-            created_at,
-            updated_at,
+        const baseRelations = `
             master_db_configs (
               tenant_supabase_url,
               tenant_anon_key,
@@ -134,8 +122,42 @@ serve(withCors(async (req: Request) => {
               started_at,
               last_seen_at
             )
+        `;
+        let { data: tenants, error: tErr } = await serviceClient
+          .from('master_tenants')
+          .select(`
+            id,
+            email,
+            client_name,
+            phone,
+            business_name,
+            status,
+            plan_duration_months,
+            plan_end_date,
+            created_at,
+            updated_at,
+            ${baseRelations}
           `)
           .order('created_at', { ascending: false });
+
+        if (tErr && (tErr.code === '42703' || tErr.code === 'PGRST204' || /plan_duration_months|plan_end_date|does not exist/i.test(tErr.message || ''))) {
+          const fallback = await serviceClient
+            .from('master_tenants')
+            .select(`
+              id,
+              email,
+              client_name,
+              phone,
+              business_name,
+              status,
+              created_at,
+              updated_at,
+              ${baseRelations}
+            `)
+            .order('created_at', { ascending: false });
+          tenants = fallback.data;
+          tErr = fallback.error;
+        }
 
         if (tErr) throw tErr;
 
