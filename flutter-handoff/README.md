@@ -4,6 +4,7 @@ Share this entire `flutter-handoff/` folder with the mobile app developer. It co
 
 ## Contents
 - `FLUTTER_MOBILE_APP_SPEC.md` — Full architecture, UI wireframes, screen-by-screen specs, Supabase Edge Function contracts, SQLite Outbox design, and delivery milestones (`M1`–`M5`).
+- `LATEST_UPDATES.md` — **Read this too!** Latest features & backend updates (Lender Plan Duration & 3-day Expiry Alert, Lender Details screen, configurable Collection Day, in-app Legal/Consent screens, Admin log deletion/error resolution & log pagination).
 - `.env.example` — Client environment template (Master Supabase URL & public anon key only; **never** bundle `service_role` or admin secrets).
 - `assets/`
   - `finroute_logo.png` — Primary FinRoute brand logo (used in App Bar, Login, Landing, and PDF reports).
