@@ -1316,6 +1316,69 @@ serve(withCors(async (req: Request) => {
       }
 
       // ------------------------------------------------------------------------
+      // 13d. CLEAR TENANT LEDGER DATABASE (requires proper admin reason;
+      //      preserves lender profile, settings, schema version & credentials)
+      // ------------------------------------------------------------------------
+      case 'clear_tenant_database': {
+        const tenantId = String(payload.tenantId || '').trim();
+        const reason = String(payload.reason || '').trim();
+        if (!tenantId) return errorResponse('tenantId is required.', 400);
+        if (reason.length < 10) {
+          return errorResponse('A proper reason of at least 10 characters is required to clear a lender database.', 400);
+        }
+
+        const access = await getTenantDbAccess(serviceClient, tenantId);
+        if (!access) {
+          return errorResponse('Tenant database is not configured.', 400);
+        }
+
+        const tenantClient = getTenantDataClient(access);
+        const isMissing = (e: any) =>
+          e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find/i.test(e.message || ''));
+
+        // Delete in strict FK / trigger order:
+        // 1. periods first so closed-period lock triggers allow clearing weeks/payments
+        const deleteSteps: Array<[string, string]> = [
+          ['periods', 'id'],
+          ['payments', 'id'],
+          ['adjustments', 'id'],
+          ['weekly_reconciliation', 'week_id'],
+          ['loan_archive', 'id'],
+          ['customers', 'id'],
+          ['villages', 'id'],
+          ['weeks', 'id'],
+        ];
+
+        for (const [table, col] of deleteSteps) {
+          const { error: dErr } = await tenantClient.from(table).delete().not(col, 'is', null);
+          if (dErr && !isMissing(dErr)) {
+            throw new Error(`Failed clearing ${table}: ${dErr.message}`);
+          }
+        }
+
+        // Best-effort audit record of who cleared the DB and why
+        try {
+          await tenantClient.from('audit_logs').insert([{
+            action: 'TENANT_DB_CLEARED',
+            entity_type: 'database',
+            entity_id: tenantId,
+            details: {
+              reason,
+              clearedBy: callerUser.email,
+              clearedAt: new Date().toISOString(),
+            },
+          }]);
+        } catch { /* audit_logs schema optional */ }
+
+        console.warn(`[AUDIT] Super-Admin ${callerUser.email} cleared ledger DB for tenant ${tenantId}. Reason: ${reason}`);
+
+        return jsonResponse({
+          success: true,
+          message: 'All customers, villages, weeks, and collection records were permanently cleared. Lender details and login credentials were preserved.',
+        });
+      }
+
+      // ------------------------------------------------------------------------
       // 14. GITHUB ACTIONS: list recent workflow runs & job steps (server-side PAT)
       // ------------------------------------------------------------------------
       case 'get_github_actions': {

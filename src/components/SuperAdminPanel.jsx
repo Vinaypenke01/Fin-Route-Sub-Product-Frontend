@@ -66,6 +66,7 @@ import {
 } from '../services/masterAuthService';
 import SuperAdminModals from './SuperAdminModals';
 import DeleteTenantModal from './DeleteTenantModal';
+import ClearTenantDbModal from './ClearTenantDbModal';
 import { ConfirmModal } from './Modals';
 import ToastContainer from './Toast';
 import TenantVersionBadge from './TenantVersionBadge';
@@ -121,6 +122,7 @@ export default function SuperAdminPanel({ onBackToApp }) {
   // Edit Tenant Full Modal State
   const [editingTenant, setEditingTenant] = useState(null);
   const [deletingTenant, setDeletingTenant] = useState(null);
+  const [clearingDbTenant, setClearingDbTenant] = useState(null);
   const [editForm, setEditForm] = useState({
     tenantId: '',
     clientName: '',
@@ -1357,6 +1359,18 @@ export default function SuperAdminPanel({ onBackToApp }) {
                               <Eraser className="w-3.5 h-3.5" />
                             </button>
 
+                            {/* Clear Lender Ledger Database (keeps personal details & credentials) */}
+                            {dbConfig?.tenant_supabase_url && (
+                              <button
+                                onClick={() => setClearingDbTenant(t)}
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-700 hover:bg-rose-50 hover:border-rose-200 text-xs transition-colors cursor-pointer"
+                                title="Clear lender ledger DB (requires reason; keeps personal details & credentials)"
+                                aria-label={`Clear database for ${t.email}`}
+                              >
+                                <Database className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
                             {/* Delete Tenant Button */}
                             <button
                               onClick={() => setDeletingTenant(t)}
@@ -1623,7 +1637,18 @@ export default function SuperAdminPanel({ onBackToApp }) {
           if (editingTenant?.id === tenant.id) setEditingTenant(null);
           setTenants(prev => prev.filter(x => x.id !== tenant.id));
           loadTenants();
-          if (res?.warning) alert(`Tenant deleted. Note: ${res.warning}`);
+          if (res?.warning) addAdminToast(`Tenant deleted. Note: ${res.warning}`, 'warning');
+          else addAdminToast('Tenant deleted.', 'success');
+        }}
+      />
+
+      <ClearTenantDbModal
+        key={clearingDbTenant?.id || 'none-clear'}
+        tenant={clearingDbTenant}
+        onClose={() => setClearingDbTenant(null)}
+        onCleared={(msg) => {
+          loadTenants();
+          addAdminToast(msg || 'Lender ledger database cleared.', 'success');
         }}
       />
 

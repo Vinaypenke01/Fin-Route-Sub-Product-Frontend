@@ -966,3 +966,17 @@ export async function clearClientErrors() {
     return { success: false, message: await edgeErrorMessage(err, 'Could not clear error reports.') };
   }
 }
+
+/**
+ * Super-Admin: permanently clear a lender's ledger data (customers, villages,
+ * weeks, payments, reconciliations, archives, periods) while preserving their
+ * personal details, settings, and login credentials. Requires a proper reason.
+ */
+export async function clearTenantDatabase(tenantId, reason) {
+  try {
+    const res = await invokeAdminEdgeFunction('admin-tenants', 'clear_tenant_database', { tenantId, reason });
+    return res?.success ? res : { success: false, message: res?.message || 'Could not clear lender database.' };
+  } catch (err) {
+    return { success: false, message: await edgeErrorMessage(err, 'Could not clear lender database.') };
+  }
+}

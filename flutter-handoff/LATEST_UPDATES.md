@@ -81,3 +81,15 @@
     - Keep-Alive & Health Logs: `25 / page`
 - **Uniform Custom Dialogs & Toasts:**
   - Always use custom styled confirmation dialogs (`AlertDialog` matching `ConfirmModal`) and `SnackBar` toasts for all destructive actions and status messages—never raw system popups.
+
+---
+
+## 6. Super-Admin "Clear Lender Database" (With Mandatory Reason)
+- **Backend (`admin-tenants` action `clear_tenant_database`):**
+  - Payload: `{ tenantId, reason }` (server enforces `reason.trim().length >= 10`).
+  - Permanently deletes ledger data in that lender's Tenant DB in strict order (`periods`, `payments`, `adjustments`, `weekly_reconciliation`, `loan_archive`, `customers`, `villages`, `weeks`).
+  - **Preserves safely:** Lender personal details (`master_tenants`), login credentials (`master_credentials` + Tenant Auth user), DB config (`master_db_configs`), `tenant_settings`, and `finroute_schema_version`.
+  - Records a `TENANT_DB_CLEARED` audit entry with the admin's email and reason.
+- **Admin UI (`ClearTenantDbModal`):**
+  - Per-lender **Clear DB** button (`Database` icon) in **Tenants Directory** row actions.
+  - Opens a high-safety modal requiring both a **proper reason (≥ 10 characters)** and typing the lender's **email** to confirm.
